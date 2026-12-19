@@ -1,0 +1,302 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile stored in Firestore",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "User display name" },
+        "email": { "type": "string", "description": "User email" },
+        "bio": { "type": "string", "description": "Short user bio" },
+        "city": { "type": "string", "description": "Preferred city" },
+        "photoUrl": { "type": "string", "description": "Profile avatar URL" },
+        "role": { "type": "string", "enum": ["user"], "description": "Client-writable role (always user)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "DhikrProgress": {
+      "title": "DhikrProgress",
+      "description": "Per-user Tasbih counter progress for a dhikr item",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dhikrId": { "type": "string" },
+        "currentCount": { "type": "integer" },
+        "completedCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "dhikrId", "currentCount", "completedCount", "createdAt", "updatedAt"]
+    },
+    "AppConfig": {
+      "title": "AppConfig",
+      "description": "Owner-managed global configuration documents (home, about, sections)",
+      "type": "object",
+      "properties": {
+        "configType": { "type": "string", "enum": ["home", "about", "sections"] },
+        "titleAr": { "type": "string" },
+        "titleEn": { "type": "string" },
+        "titleFr": { "type": "string" },
+        "titleTr": { "type": "string" },
+        "titleId": { "type": "string" },
+        "titleUr": { "type": "string" },
+        "bodyAr": { "type": "string" },
+        "bodyEn": { "type": "string" },
+        "bodyFr": { "type": "string" },
+        "bodyTr": { "type": "string" },
+        "bodyId": { "type": "string" },
+        "bodyUr": { "type": "string" },
+        "goalAr": { "type": "string" },
+        "goalEn": { "type": "string" },
+        "copyrightAr": { "type": "string" },
+        "copyrightEn": { "type": "string" },
+        "version": { "type": "string" },
+        "contactEmail": { "type": "string" },
+        "dailyDhikrText": { "type": "string" },
+        "dailyDhikrSource": { "type": "string" },
+        "sectionOrder": { "type": "array" },
+        "hiddenSections": { "type": "array" },
+        "heroImageUrl": { "type": "string" },
+        "announcementText": { "type": "string" },
+        "updatedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["configType", "titleAr", "bodyAr", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "FeaturedItem": {
+      "title": "FeaturedItem",
+      "description": "Owner-managed featured content card on Home",
+      "type": "object",
+      "properties": {
+        "titleAr": { "type": "string" },
+        "titleEn": { "type": "string" },
+        "titleFr": { "type": "string" },
+        "titleTr": { "type": "string" },
+        "titleId": { "type": "string" },
+        "titleUr": { "type": "string" },
+        "summaryAr": { "type": "string" },
+        "summaryEn": { "type": "string" },
+        "targetSection": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "sortOrder": { "type": "integer" },
+        "visible": { "type": "boolean" },
+        "updatedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["titleAr", "targetSection", "sortOrder", "visible", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "DhikrCategory": {
+      "title": "DhikrCategory",
+      "description": "Main Adhkar category managed by Owner",
+      "type": "object",
+      "properties": {
+        "titleAr": { "type": "string" },
+        "titleEn": { "type": "string" },
+        "titleFr": { "type": "string" },
+        "titleTr": { "type": "string" },
+        "titleId": { "type": "string" },
+        "titleUr": { "type": "string" },
+        "iconKey": { "type": "string" },
+        "sortOrder": { "type": "integer" },
+        "visible": { "type": "boolean" },
+        "updatedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["titleAr", "iconKey", "sortOrder", "visible", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "DhikrSubcategory": {
+      "title": "DhikrSubcategory",
+      "description": "Subcategory inside an Adhkar main category",
+      "type": "object",
+      "properties": {
+        "categoryId": { "type": "string" },
+        "titleAr": { "type": "string" },
+        "titleEn": { "type": "string" },
+        "titleFr": { "type": "string" },
+        "titleTr": { "type": "string" },
+        "titleId": { "type": "string" },
+        "titleUr": { "type": "string" },
+        "sortOrder": { "type": "integer" },
+        "visible": { "type": "boolean" },
+        "updatedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["categoryId", "titleAr", "sortOrder", "visible", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "DhikrItem": {
+      "title": "DhikrItem",
+      "description": "Individual dhikr entry with optional counter",
+      "type": "object",
+      "properties": {
+        "categoryId": { "type": "string" },
+        "subcategoryId": { "type": "string" },
+        "arabicText": { "type": "string" },
+        "translationEn": { "type": "string" },
+        "translationFr": { "type": "string" },
+        "translationTr": { "type": "string" },
+        "translationId": { "type": "string" },
+        "translationUr": { "type": "string" },
+        "reference": { "type": "string" },
+        "hasCounter": { "type": "boolean" },
+        "targetCount": { "type": "integer" },
+        "sortOrder": { "type": "integer" },
+        "updatedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["categoryId", "subcategoryId", "arabicText", "hasCounter", "targetCount", "sortOrder", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "PrayerRuling": {
+      "title": "PrayerRuling",
+      "description": "Prayer ruling item across Conditions, Pillars, Obligations, and Sunnah",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string", "enum": ["conditions", "pillars", "obligations", "sunnah_sayings", "sunnah_actions"] },
+        "titleAr": { "type": "string" },
+        "titleEn": { "type": "string" },
+        "titleFr": { "type": "string" },
+        "titleTr": { "type": "string" },
+        "titleId": { "type": "string" },
+        "titleUr": { "type": "string" },
+        "bodyAr": { "type": "string" },
+        "bodyEn": { "type": "string" },
+        "bodyFr": { "type": "string" },
+        "bodyTr": { "type": "string" },
+        "bodyId": { "type": "string" },
+        "bodyUr": { "type": "string" },
+        "evidence": { "type": "string" },
+        "sortOrder": { "type": "integer" },
+        "visible": { "type": "boolean" },
+        "updatedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["category", "titleAr", "bodyAr", "sortOrder", "visible", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "QuranCatalogItem": {
+      "title": "QuranCatalogItem",
+      "description": "Owner-managed Quran Mushaf/resource entry",
+      "type": "object",
+      "properties": {
+        "titleAr": { "type": "string" },
+        "titleEn": { "type": "string" },
+        "descriptionAr": { "type": "string" },
+        "descriptionEn": { "type": "string" },
+        "surahNumber": { "type": "integer" },
+        "ayahCount": { "type": "integer" },
+        "revelationType": { "type": "string", "enum": ["meccan", "medinan", "mushaf"] },
+        "sortOrder": { "type": "integer" },
+        "visible": { "type": "boolean" },
+        "updatedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["titleAr", "descriptionAr", "surahNumber", "ayahCount", "revelationType", "sortOrder", "visible", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "AppTranslationOverride": {
+      "title": "AppTranslationOverride",
+      "description": "Owner-managed dynamic translation key across 6 languages",
+      "type": "object",
+      "properties": {
+        "translationKey": { "type": "string" },
+        "ar": { "type": "string" },
+        "en": { "type": "string" },
+        "fr": { "type": "string" },
+        "tr": { "type": "string" },
+        "idLang": { "type": "string" },
+        "ur": { "type": "string" },
+        "updatedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["translationKey", "ar", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Server-verified Owner administrative role record",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "role": { "type": "string", "enum": ["owner"] },
+        "status": { "type": "string", "enum": ["active"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "role", "status", "createdAt", "updatedAt"]
+    },
+    "MediaItem": {
+      "title": "MediaItem",
+      "description": "Owner-managed image and media assets",
+      "type": "object",
+      "properties": {
+        "titleAr": { "type": "string" },
+        "titleEn": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "sectionKey": { "type": "string", "enum": ["home", "featured", "quran", "about", "general"] },
+        "sortOrder": { "type": "integer" },
+        "visible": { "type": "boolean" },
+        "updatedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["titleAr", "imageUrl", "sectionKey", "sortOrder", "visible", "updatedBy", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Server-verified owner role records"
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile documents"
+    },
+    "/users/{userId}/dhikr_progress/{dhikrId}": {
+      "schema": { "$ref": "#/entities/DhikrProgress" },
+      "description": "Per-user dhikr counter progress"
+    },
+    "/app_configs/{configId}": {
+      "schema": { "$ref": "#/entities/AppConfig" },
+      "description": "Owner-managed app configurations (home, about, sections)"
+    },
+    "/featured_items/{itemId}": {
+      "schema": { "$ref": "#/entities/FeaturedItem" },
+      "description": "Owner-managed featured cards on Home"
+    },
+    "/media_items/{mediaId}": {
+      "schema": { "$ref": "#/entities/MediaItem" },
+      "description": "Owner-managed images and media"
+    },
+    "/dhikr_categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/DhikrCategory" },
+      "description": "Main Adhkar categories"
+    },
+    "/dhikr_subcategories/{subcategoryId}": {
+      "schema": { "$ref": "#/entities/DhikrSubcategory" },
+      "description": "Subcategories inside Adhkar categories"
+    },
+    "/dhikr_items/{dhikrId}": {
+      "schema": { "$ref": "#/entities/DhikrItem" },
+      "description": "Individual Adhkar items"
+    },
+    "/prayer_rulings/{rulingId}": {
+      "schema": { "$ref": "#/entities/PrayerRuling" },
+      "description": "Prayer rulings and Sunnah items"
+    },
+    "/quran_items/{itemId}": {
+      "schema": { "$ref": "#/entities/QuranCatalogItem" },
+      "description": "Owner-managed Quran resources and Mushaf entries"
+    },
+    "/translations/{translationId}": {
+      "schema": { "$ref": "#/entities/AppTranslationOverride" },
+      "description": "Owner-managed multilingual translation overrides"
+    }
+  }
+}

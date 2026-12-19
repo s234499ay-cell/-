@@ -1,0 +1,297 @@
+package com.example.notifications
+
+import android.Manifest
+import android.app.AlarmManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import com.example.MainActivity
+import com.example.R
+import com.example.localization.YaqeenStrings
+import com.example.model.AppLanguage
+import com.example.model.NotificationPreferences
+import com.example.util.DailyPrayerSchedule
+import com.example.util.IslamicCalendarAndPrayerCalculator
+import java.util.Calendar
+
+object NotificationScheduler {
+
+    const val CHANNEL_PERSISTENT = "yaqeen_persistent_prayer"
+    const val CHANNEL_PRE_PRAYER = "yaqeen_pre_prayer_voice"
+    const val CHANNEL_ADHAN = "yaqeen_adhan"
+    const val CHANNEL_SALAWAT = "yaqeen_salawat"
+    const val CHANNEL_IQAMAH = "yaqeen_iqamah"
+    const val CHANNEL_ADHKAR = "yaqeen_adhkar"
+
+    private const val PERSISTENT_NOTIF_ID = 1001
+
+    fun hasNotificationPermission(context: Context): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+        } else {
+            true
+        }
+    }
+
+    fun ensureChannels(context: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val channels = listOf(
+            NotificationChannel(CHANNEL_PERSISTENT, "Persistent Prayer Status", NotificationManager.IMPORTANCE_LOW).apply {
+                setShowBadge(false)
+            },
+            NotificationChannel(CHANNEL_PRE_PRAYER, "Pre-Prayer Voice Alert", NotificationManager.IMPORTANCE_HIGH),
+            NotificationChannel(CHANNEL_ADHAN, "Adhan Alerts", NotificationManager.IMPORTANCE_HIGH),
+            NotificationChannel(CHANNEL_SALAWAT, "Salawat Reminders", NotificationManager.IMPORTANCE_DEFAULT),
+            NotificationChannel(CHANNEL_IQAMAH, "Iqamah Reminders", NotificationManager.IMPORTANCE_HIGH),
+            NotificationChannel(CHANNEL_ADHKAR, "Adhkar Reminders", NotificationManager.IMPORTANCE_DEFAULT)
+        )
+        channels.forEach { manager.createNotificationChannel(it) }
+    }
+
+    fun syncAllNotifications(
+        context: Context,
+        prefs: NotificationPreferences,
+        schedule: DailyPrayerSchedule,
+        lang: AppLanguage,
+        strings: YaqeenStrings
+    ) {
+        ensureChannels(context)
+        if (!hasNotificationPermission(context)) {
+            cancelPersistentNotification(context)
+            return
+        }
+
+        // 1. Persistent Ongoing Notification
+        if (prefs.persistentEnabled) {
+            showPersistentNotification(context, schedule, lang, strings)
+        } else {
+            cancelPersistentNotification(context)
+        }
+
+        val next = schedule.nextPrayer
+        val nextCal = nextPrayerCalendar(next.hour, next.minute)
+
+        // 2. Pre-Prayer Voice Alert
+        if (prefs.prePrayerVoiceEnabled) {
+            val trigger = nextCal.timeInMillis - prefs.prePrayerMinutes * 60_000L
+            scheduleAlarm(
+                context, 2001, trigger,
+                PrayerAlarmReceiver.TYPE_PRE_PRAYER_VOICE, next.label, prefs.fajrSpecialPhraseEnabled, lang.code
+            )
+        } else {
+            cancelAlarm(context, 2001)
+        }
+
+        // 3. Adhan
+        if (prefs.adhanEnabled) {
+            scheduleAlarm(
+                context, 3001, nextCal.timeInMillis,
+                PrayerAlarmReceiver.TYPE_ADHAN, next.label, prefs.fajrSpecialPhraseEnabled, lang.code
+            )
+        } else {
+            cancelAlarm(context, 3001)
+        }
+
+        // 4. Salawat Reminder
+        if (prefs.salawatEnabled) {
+            val trigger = System.currentTimeMillis() + prefs.salawatIntervalMinutes * 60_000L
+            scheduleAlarm(
+                context, 4001, trigger,
+                PrayerAlarmReceiver.TYPE_SALAWAT, "", prefs.fajrSpecialPhraseEnabled, lang.code
+            )
+        } else {
+            cancelAlarm(context, 4001)
+        }
+
+        // 5. Iqamah Reminder (user-configured delay after Adhan)
+        if (prefs.iqamahEnabled) {
+            val trigger = nextCal.timeInMillis + prefs.iqamahDelayMinutes * 60_000L
+            scheduleAlarm(
+                context, 5001, trigger,
+                PrayerAlarmReceiver.TYPE_IQAMAH, next.label, prefs.fajrSpecialPhraseEnabled, lang.code
+            )
+        } else {
+            cancelAlarm(context, 5001)
+        }
+
+        // 6a. Morning / Evening Adhkar
+        if (prefs.adhkarMorningEveningEnabled) {
+            val fajrSlot = schedule.slots.firstOrNull { it.id == "fajr" }
+            if (fajrSlot != null) {
+                val trigger = nextPrayerCalendar(fajrSlot.hour, fajrSlot.minute).timeInMillis + 15 * 60_000L
+                scheduleAlarm(
+                    context, 6001, trigger,
+                    PrayerAlarmReceiver.TYPE_ADHKAR_ME, "", prefs.fajrSpecialPhraseEnabled, lang.code
+                )
+            }
+        } else {
+            cancelAlarm(context, 6001)
+        }
+
+        // 6b. Post-Prayer Adhkar: STRICTLY 20 minutes after Adhan time (§17)
+        if (prefs.adhkarPostPrayerEnabled) {
+            val trigger = nextCal.timeInMillis + 20 * 60_000L
+            scheduleAlarm(
+                context, 6002, trigger,
+                PrayerAlarmReceiver.TYPE_ADHKAR_POST_PRAYER, next.label, prefs.fajrSpecialPhraseEnabled, lang.code
+            )
+        } else {
+            cancelAlarm(context, 6002)
+        }
+    }
+
+    fun showPersistentNotification(
+        context: Context,
+        schedule: DailyPrayerSchedule,
+        lang: AppLanguage,
+        strings: YaqeenStrings
+    ) {
+        if (!hasNotificationPermission(context)) return
+        ensureChannels(context)
+
+        val hijri = IslamicCalendarAndPrayerCalculator.getHijriDateFormatted(lang)
+        val greg = IslamicCalendarAndPrayerCalculator.getGregorianDateFormatted(lang)
+        val day = IslamicCalendarAndPrayerCalculator.getDayName(lang)
+        val hoursLeft = schedule.remainingMinutes / 60
+        val minsLeft = schedule.remainingMinutes % 60
+        val countdown = if (hoursLeft > 0) "${hoursLeft}h ${minsLeft}m" else "${minsLeft}m"
+
+        val title = "$day • ${schedule.nextPrayer.label} (${schedule.nextPrayer.formatted()})"
+        val body = "$hijri | $greg • ${strings.timeRemainingLabel}: $countdown"
+
+        val tapIntent = PendingIntent.getActivity(
+            context,
+            0,
+            Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val notif = NotificationCompat.Builder(context, CHANNEL_PERSISTENT)
+            .setSmallIcon(R.drawable.ic_tasbih)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setOngoing(true)
+            .setAutoCancel(false)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(tapIntent)
+            .build()
+
+        try {
+            NotificationManagerCompat.from(context).notify(PERSISTENT_NOTIF_ID, notif)
+        } catch (_: SecurityException) {
+        }
+    }
+
+    fun cancelPersistentNotification(context: Context) {
+        NotificationManagerCompat.from(context).cancel(PERSISTENT_NOTIF_ID)
+    }
+
+    fun showAlertNotification(
+        context: Context,
+        channelId: String,
+        notifId: Int,
+        title: String,
+        body: String
+    ) {
+        if (!hasNotificationPermission(context)) return
+        ensureChannels(context)
+        val tapIntent = PendingIntent.getActivity(
+            context,
+            notifId,
+            Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notif = NotificationCompat.Builder(context, channelId)
+            .setSmallIcon(R.drawable.ic_tasbih)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setAutoCancel(true)
+            .setContentIntent(tapIntent)
+            .build()
+        try {
+            NotificationManagerCompat.from(context).notify(notifId, notif)
+        } catch (_: SecurityException) {
+        }
+    }
+
+    fun triggerImmediateTest(
+        context: Context,
+        type: String,
+        prayerName: String,
+        fajrPhrase: Boolean,
+        langCode: String
+    ) {
+        val intent = Intent(context, PrayerAlarmReceiver::class.java).apply {
+            putExtra(PrayerAlarmReceiver.EXTRA_TYPE, type)
+            putExtra(PrayerAlarmReceiver.EXTRA_PRAYER_NAME, prayerName)
+            putExtra(PrayerAlarmReceiver.EXTRA_FAJR_PHRASE, fajrPhrase)
+            putExtra(PrayerAlarmReceiver.EXTRA_LANG_CODE, langCode)
+        }
+        PrayerAlarmReceiver().onReceive(context, intent)
+    }
+
+    private fun scheduleAlarm(
+        context: Context,
+        requestCode: Int,
+        triggerAtMillis: Long,
+        type: String,
+        prayerName: String,
+        fajrPhrase: Boolean,
+        langCode: String
+    ) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val intent = Intent(context, PrayerAlarmReceiver::class.java).apply {
+            putExtra(PrayerAlarmReceiver.EXTRA_TYPE, type)
+            putExtra(PrayerAlarmReceiver.EXTRA_PRAYER_NAME, prayerName)
+            putExtra(PrayerAlarmReceiver.EXTRA_FAJR_PHRASE, fajrPhrase)
+            putExtra(PrayerAlarmReceiver.EXTRA_LANG_CODE, langCode)
+        }
+        val pi = PendingIntent.getBroadcast(
+            context,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val safeTime = maxOf(triggerAtMillis, System.currentTimeMillis() + 5_000L)
+        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, safeTime, pi)
+    }
+
+    private fun cancelAlarm(context: Context, requestCode: Int) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val intent = Intent(context, PrayerAlarmReceiver::class.java)
+        val pi = PendingIntent.getBroadcast(
+            context,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+        )
+        if (pi != null) {
+            alarmManager.cancel(pi)
+        }
+    }
+
+    private fun nextPrayerCalendar(hour: Int, minute: Int): Calendar {
+        return Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, hour)
+            set(Calendar.MINUTE, minute)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+            if (timeInMillis <= System.currentTimeMillis()) {
+                add(Calendar.DAY_OF_YEAR, 1)
+            }
+        }
+    }
+}

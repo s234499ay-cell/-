@@ -1,0 +1,6 @@
+{
+  "name": "يقين",
+  "description": "تطبيق إسلامي شامل يجمع القرآن الكريم والأذكار وأحكام الصلاة واتجاه القبلة ومواقيت الصلاة والإشعارات في واجهة عصرية هادئة.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,425 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isBootstrapOwnerEmail() {
+      return isSignedIn() &&
+             request.auth.token.email is string &&
+             request.auth.token.email.lower() == 's234499at@gmail.com' &&
+             request.auth.token.email_verified == true;
+    }
+
+    function hasActiveAdminRecord() {
+      return isSignedIn() &&
+             exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'owner' &&
+             get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.status == 'active';
+    }
+
+    function isOwner() {
+      return hasActiveAdminRecord() || isBootstrapOwnerEmail();
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !('' + key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isSafeImageRef(val) {
+      return val is string && val.size() <= 600 && (
+        val == '' ||
+        val.matches('^https://.*') ||
+        val.matches('^asset://[a-zA-Z0-9_\\-]+$')
+      );
+    }
+
+    function isOptionalSafeImageRef(data, key) {
+      return !('' + key in data) || isSafeImageRef(data[key]);
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.role is string && data.role == 'user' &&
+             isOptionalString(data, 'email', 120) &&
+             isOptionalString(data, 'bio', 300) &&
+             isOptionalString(data, 'city', 80) &&
+             isOptionalString(data, 'photoUrl', 500);
+    }
+
+    function isValidDhikrProgress(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.dhikrId is string && data.dhikrId.size() >= 1 && data.dhikrId.size() <= 128 &&
+             data.currentCount is int && data.currentCount >= 0 && data.currentCount <= 100000 &&
+             data.completedCount is int && data.completedCount >= 0 && data.completedCount <= 100000;
+    }
+
+    function isValidAppConfig(data) {
+      return data.configType is string && data.configType in ['home', 'about', 'sections'] &&
+             data.titleAr is string && data.titleAr.size() >= 1 && data.titleAr.size() <= 200 &&
+             data.bodyAr is string && data.bodyAr.size() <= 4000 &&
+             data.updatedBy is string && data.updatedBy == request.auth.uid &&
+             isOptionalString(data, 'titleEn', 200) &&
+             isOptionalString(data, 'titleFr', 200) &&
+             isOptionalString(data, 'titleTr', 200) &&
+             isOptionalString(data, 'titleId', 200) &&
+             isOptionalString(data, 'titleUr', 200) &&
+             isOptionalString(data, 'bodyEn', 4000) &&
+             isOptionalString(data, 'bodyFr', 4000) &&
+             isOptionalString(data, 'bodyTr', 4000) &&
+             isOptionalString(data, 'bodyId', 4000) &&
+             isOptionalString(data, 'bodyUr', 4000) &&
+             isOptionalString(data, 'goalAr', 2000) &&
+             isOptionalString(data, 'goalEn', 2000) &&
+             isOptionalString(data, 'copyrightAr', 2000) &&
+             isOptionalString(data, 'copyrightEn', 2000) &&
+             isOptionalString(data, 'version', 40) &&
+             isOptionalString(data, 'contactEmail', 120) &&
+             isOptionalString(data, 'dailyDhikrText', 1500) &&
+             isOptionalString(data, 'dailyDhikrSource', 200) &&
+             isOptionalSafeImageRef(data, 'heroImageUrl') &&
+             isOptionalString(data, 'announcementText', 500) &&
+             (!('sectionOrder' in data) || (data.sectionOrder is list && data.sectionOrder.size() <= 15 && (data.sectionOrder.size() == 0 || data.sectionOrder[0] is string))) &&
+             (!('hiddenSections' in data) || (data.hiddenSections is list && data.hiddenSections.size() <= 15 && (data.hiddenSections.size() == 0 || data.hiddenSections[0] is string)));
+    }
+
+    function isValidFeaturedItem(data) {
+      return data.titleAr is string && data.titleAr.size() >= 1 && data.titleAr.size() <= 200 &&
+             data.targetSection is string && data.targetSection.size() >= 1 && data.targetSection.size() <= 50 &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+             data.visible is bool &&
+             data.updatedBy is string && data.updatedBy == request.auth.uid &&
+             isOptionalString(data, 'titleEn', 200) &&
+             isOptionalString(data, 'titleFr', 200) &&
+             isOptionalString(data, 'titleTr', 200) &&
+             isOptionalString(data, 'titleId', 200) &&
+             isOptionalString(data, 'titleUr', 200) &&
+             isOptionalString(data, 'summaryAr', 1000) &&
+             isOptionalString(data, 'summaryEn', 1000) &&
+             isOptionalSafeImageRef(data, 'imageUrl');
+    }
+
+    function isValidMediaItem(data) {
+      return data.titleAr is string && data.titleAr.size() >= 1 && data.titleAr.size() <= 150 &&
+             data.imageUrl is string && data.imageUrl.size() >= 1 && isSafeImageRef(data.imageUrl) &&
+             data.sectionKey is string && data.sectionKey in ['home', 'featured', 'quran', 'about', 'general'] &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+             data.visible is bool &&
+             data.updatedBy is string && data.updatedBy == request.auth.uid &&
+             isOptionalString(data, 'titleEn', 150);
+    }
+
+    function isValidDhikrCategory(data) {
+      return data.titleAr is string && data.titleAr.size() >= 1 && data.titleAr.size() <= 150 &&
+             data.iconKey is string && data.iconKey.size() >= 1 && data.iconKey.size() <= 50 &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+             data.visible is bool &&
+             data.updatedBy is string && data.updatedBy == request.auth.uid &&
+             isOptionalString(data, 'titleEn', 150) &&
+             isOptionalString(data, 'titleFr', 150) &&
+             isOptionalString(data, 'titleTr', 150) &&
+             isOptionalString(data, 'titleId', 150) &&
+             isOptionalString(data, 'titleUr', 150);
+    }
+
+    function isValidDhikrSubcategory(data) {
+      return data.categoryId is string && data.categoryId.size() >= 1 && data.categoryId.size() <= 128 &&
+             data.titleAr is string && data.titleAr.size() >= 1 && data.titleAr.size() <= 150 &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+             data.visible is bool &&
+             data.updatedBy is string && data.updatedBy == request.auth.uid &&
+             isOptionalString(data, 'titleEn', 150) &&
+             isOptionalString(data, 'titleFr', 150) &&
+             isOptionalString(data, 'titleTr', 150) &&
+             isOptionalString(data, 'titleId', 150) &&
+             isOptionalString(data, 'titleUr', 150);
+    }
+
+    function isValidDhikrItem(data) {
+      return data.categoryId is string && data.categoryId.size() >= 1 && data.categoryId.size() <= 128 &&
+             data.subcategoryId is string && data.subcategoryId.size() >= 1 && data.subcategoryId.size() <= 128 &&
+             data.arabicText is string && data.arabicText.size() >= 1 && data.arabicText.size() <= 3000 &&
+             data.hasCounter is bool &&
+             data.targetCount is int && data.targetCount >= 0 && data.targetCount <= 10000 &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+             data.updatedBy is string && data.updatedBy == request.auth.uid &&
+             isOptionalString(data, 'translationEn', 3000) &&
+             isOptionalString(data, 'translationFr', 3000) &&
+             isOptionalString(data, 'translationTr', 3000) &&
+             isOptionalString(data, 'translationId', 3000) &&
+             isOptionalString(data, 'translationUr', 3000) &&
+             isOptionalString(data, 'reference', 300);
+    }
+
+    function isValidPrayerRuling(data) {
+      return data.category is string && data.category in ['conditions', 'pillars', 'obligations', 'sunnah_sayings', 'sunnah_actions'] &&
+             data.titleAr is string && data.titleAr.size() >= 1 && data.titleAr.size() <= 200 &&
+             data.bodyAr is string && data.bodyAr.size() >= 1 && data.bodyAr.size() <= 3000 &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+             data.visible is bool &&
+             data.updatedBy is string && data.updatedBy == request.auth.uid &&
+             isOptionalString(data, 'titleEn', 200) &&
+             isOptionalString(data, 'titleFr', 200) &&
+             isOptionalString(data, 'titleTr', 200) &&
+             isOptionalString(data, 'titleId', 200) &&
+             isOptionalString(data, 'titleUr', 200) &&
+             isOptionalString(data, 'bodyEn', 3000) &&
+             isOptionalString(data, 'bodyFr', 3000) &&
+             isOptionalString(data, 'bodyTr', 3000) &&
+             isOptionalString(data, 'bodyId', 3000) &&
+             isOptionalString(data, 'bodyUr', 3000) &&
+             isOptionalString(data, 'evidence', 500);
+    }
+
+    function isValidQuranCatalogItem(data) {
+      return data.titleAr is string && data.titleAr.size() >= 1 && data.titleAr.size() <= 200 &&
+             data.descriptionAr is string && data.descriptionAr.size() <= 1500 &&
+             data.surahNumber is int && data.surahNumber >= 0 && data.surahNumber <= 114 &&
+             data.ayahCount is int && data.ayahCount >= 0 && data.ayahCount <= 300 &&
+             data.revelationType is string && data.revelationType in ['meccan', 'medinan', 'mushaf'] &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+             data.visible is bool &&
+             data.updatedBy is string && data.updatedBy == request.auth.uid &&
+             isOptionalString(data, 'titleEn', 200) &&
+             isOptionalString(data, 'descriptionEn', 1500);
+    }
+
+    function isValidTranslation(data) {
+      return data.translationKey is string && data.translationKey.size() >= 1 && data.translationKey.size() <= 120 &&
+             data.ar is string && data.ar.size() >= 1 && data.ar.size() <= 2000 &&
+             data.updatedBy is string && data.updatedBy == request.auth.uid &&
+             isOptionalString(data, 'en', 2000) &&
+             isOptionalString(data, 'fr', 2000) &&
+             isOptionalString(data, 'tr', 2000) &&
+             isOptionalString(data, 'idLang', 2000) &&
+             isOptionalString(data, 'ur', 2000);
+    }
+
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && request.auth.uid == adminId;
+      allow create: if isSignedIn() && isValidId(adminId) && request.auth.uid == adminId &&
+                       isBootstrapOwnerEmail() &&
+                       incoming().keys().hasAll(['userId', 'role', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'role', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().role == 'owner' &&
+                       incoming().status == 'active' &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+      allow list, update, delete: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if isSignedIn() && request.auth.uid == userId;
+      allow create: if isSignedIn() && isValidId(userId) && request.auth.uid == userId &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'bio', 'city', 'photoUrl', 'role', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming());
+      allow update: if isSignedIn() && isValidId(userId) && request.auth.uid == userId &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().role == existing().role &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'bio', 'city', 'photoUrl', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      match /dhikr_progress/{dhikrId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(dhikrId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+        allow create: if isSignedIn() && isValidId(userId) && isValidId(dhikrId) && request.auth.uid == userId &&
+                         incoming().keys().hasAll(['userId', 'dhikrId', 'currentCount', 'completedCount', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'dhikrId', 'currentCount', 'completedCount', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidDhikrProgress(incoming(), userId);
+        allow update: if isSignedIn() && isValidId(userId) && isValidId(dhikrId) && request.auth.uid == userId &&
+                         isValidDhikrProgress(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().dhikrId == existing().dhikrId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['currentCount', 'completedCount', 'updatedAt']);
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(dhikrId) && request.auth.uid == userId;
+      }
+    }
+
+    match /app_configs/{configId} {
+      allow get: if isSignedIn() && isValidId(configId);
+      allow list: if isSignedIn();
+      allow create: if isOwner() && isValidId(configId) &&
+                       incoming().keys().hasAll(['configType', 'titleAr', 'bodyAr', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['configType', 'titleAr', 'titleEn', 'titleFr', 'titleTr', 'titleId', 'titleUr', 'bodyAr', 'bodyEn', 'bodyFr', 'bodyTr', 'bodyId', 'bodyUr', 'goalAr', 'goalEn', 'copyrightAr', 'copyrightEn', 'version', 'contactEmail', 'dailyDhikrText', 'dailyDhikrSource', 'heroImageUrl', 'announcementText', 'sectionOrder', 'hiddenSections', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidAppConfig(incoming());
+      allow update: if isOwner() && isValidId(configId) &&
+                       isValidAppConfig(incoming()) &&
+                       incoming().configType == existing().configType &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['titleAr', 'titleEn', 'titleFr', 'titleTr', 'titleId', 'titleUr', 'bodyAr', 'bodyEn', 'bodyFr', 'bodyTr', 'bodyId', 'bodyUr', 'goalAr', 'goalEn', 'copyrightAr', 'copyrightEn', 'version', 'contactEmail', 'dailyDhikrText', 'dailyDhikrSource', 'heroImageUrl', 'announcementText', 'sectionOrder', 'hiddenSections', 'updatedBy', 'updatedAt']);
+      allow delete: if isOwner() && isValidId(configId);
+    }
+
+    match /featured_items/{itemId} {
+      allow get: if isSignedIn() && isValidId(itemId);
+      allow list: if isSignedIn();
+      allow create: if isOwner() && isValidId(itemId) &&
+                       incoming().keys().hasAll(['titleAr', 'targetSection', 'sortOrder', 'visible', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['titleAr', 'titleEn', 'titleFr', 'titleTr', 'titleId', 'titleUr', 'summaryAr', 'summaryEn', 'targetSection', 'imageUrl', 'sortOrder', 'visible', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidFeaturedItem(incoming());
+      allow update: if isOwner() && isValidId(itemId) &&
+                       isValidFeaturedItem(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['titleAr', 'titleEn', 'titleFr', 'titleTr', 'titleId', 'titleUr', 'summaryAr', 'summaryEn', 'targetSection', 'imageUrl', 'sortOrder', 'visible', 'updatedBy', 'updatedAt']);
+      allow delete: if isOwner() && isValidId(itemId);
+    }
+
+    match /media_items/{mediaId} {
+      allow get: if isSignedIn() && isValidId(mediaId);
+      allow list: if isSignedIn();
+      allow create: if isOwner() && isValidId(mediaId) &&
+                       incoming().keys().hasAll(['titleAr', 'imageUrl', 'sectionKey', 'sortOrder', 'visible', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['titleAr', 'titleEn', 'imageUrl', 'sectionKey', 'sortOrder', 'visible', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidMediaItem(incoming());
+      allow update: if isOwner() && isValidId(mediaId) &&
+                       isValidMediaItem(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['titleAr', 'titleEn', 'imageUrl', 'sectionKey', 'sortOrder', 'visible', 'updatedBy', 'updatedAt']);
+      allow delete: if isOwner() && isValidId(mediaId);
+    }
+
+    match /dhikr_categories/{categoryId} {
+      allow get: if isSignedIn() && isValidId(categoryId);
+      allow list: if isSignedIn();
+      allow create: if isOwner() && isValidId(categoryId) &&
+                       incoming().keys().hasAll(['titleAr', 'iconKey', 'sortOrder', 'visible', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['titleAr', 'titleEn', 'titleFr', 'titleTr', 'titleId', 'titleUr', 'iconKey', 'sortOrder', 'visible', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidDhikrCategory(incoming());
+      allow update: if isOwner() && isValidId(categoryId) &&
+                       isValidDhikrCategory(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['titleAr', 'titleEn', 'titleFr', 'titleTr', 'titleId', 'titleUr', 'iconKey', 'sortOrder', 'visible', 'updatedBy', 'updatedAt']);
+      allow delete: if isOwner() && isValidId(categoryId);
+    }
+
+    match /dhikr_subcategories/{subcategoryId} {
+      allow get: if isSignedIn() && isValidId(subcategoryId);
+      allow list: if isSignedIn();
+      allow create: if isOwner() && isValidId(subcategoryId) &&
+                       incoming().keys().hasAll(['categoryId', 'titleAr', 'sortOrder', 'visible', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['categoryId', 'titleAr', 'titleEn', 'titleFr', 'titleTr', 'titleId', 'titleUr', 'sortOrder', 'visible', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidDhikrSubcategory(incoming());
+      allow update: if isOwner() && isValidId(subcategoryId) &&
+                       isValidDhikrSubcategory(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['categoryId', 'titleAr', 'titleEn', 'titleFr', 'titleTr', 'titleId', 'titleUr', 'sortOrder', 'visible', 'updatedBy', 'updatedAt']);
+      allow delete: if isOwner() && isValidId(subcategoryId);
+    }
+
+    match /dhikr_items/{dhikrId} {
+      allow get: if isSignedIn() && isValidId(dhikrId);
+      allow list: if isSignedIn();
+      allow create: if isOwner() && isValidId(dhikrId) &&
+                       incoming().keys().hasAll(['categoryId', 'subcategoryId', 'arabicText', 'hasCounter', 'targetCount', 'sortOrder', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['categoryId', 'subcategoryId', 'arabicText', 'translationEn', 'translationFr', 'translationTr', 'translationId', 'translationUr', 'reference', 'hasCounter', 'targetCount', 'sortOrder', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidDhikrItem(incoming());
+      allow update: if isOwner() && isValidId(dhikrId) &&
+                       isValidDhikrItem(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['categoryId', 'subcategoryId', 'arabicText', 'translationEn', 'translationFr', 'translationTr', 'translationId', 'translationUr', 'reference', 'hasCounter', 'targetCount', 'sortOrder', 'updatedBy', 'updatedAt']);
+      allow delete: if isOwner() && isValidId(dhikrId);
+    }
+
+    match /prayer_rulings/{rulingId} {
+      allow get: if isSignedIn() && isValidId(rulingId);
+      allow list: if isSignedIn();
+      allow create: if isOwner() && isValidId(rulingId) &&
+                       incoming().keys().hasAll(['category', 'titleAr', 'bodyAr', 'sortOrder', 'visible', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['category', 'titleAr', 'titleEn', 'titleFr', 'titleTr', 'titleId', 'titleUr', 'bodyAr', 'bodyEn', 'bodyFr', 'bodyTr', 'bodyId', 'bodyUr', 'evidence', 'sortOrder', 'visible', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidPrayerRuling(incoming());
+      allow update: if isOwner() && isValidId(rulingId) &&
+                       isValidPrayerRuling(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['category', 'titleAr', 'titleEn', 'titleFr', 'titleTr', 'titleId', 'titleUr', 'bodyAr', 'bodyEn', 'bodyFr', 'bodyTr', 'bodyId', 'bodyUr', 'evidence', 'sortOrder', 'visible', 'updatedBy', 'updatedAt']);
+      allow delete: if isOwner() && isValidId(rulingId);
+    }
+
+    match /quran_items/{itemId} {
+      allow get: if isSignedIn() && isValidId(itemId);
+      allow list: if isSignedIn();
+      allow create: if isOwner() && isValidId(itemId) &&
+                       incoming().keys().hasAll(['titleAr', 'descriptionAr', 'surahNumber', 'ayahCount', 'revelationType', 'sortOrder', 'visible', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['titleAr', 'titleEn', 'descriptionAr', 'descriptionEn', 'surahNumber', 'ayahCount', 'revelationType', 'sortOrder', 'visible', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidQuranCatalogItem(incoming());
+      allow update: if isOwner() && isValidId(itemId) &&
+                       isValidQuranCatalogItem(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['titleAr', 'titleEn', 'descriptionAr', 'descriptionEn', 'surahNumber', 'ayahCount', 'revelationType', 'sortOrder', 'visible', 'updatedBy', 'updatedAt']);
+      allow delete: if isOwner() && isValidId(itemId);
+    }
+
+    match /translations/{translationId} {
+      allow get: if isSignedIn() && isValidId(translationId);
+      allow list: if isSignedIn();
+      allow create: if isOwner() && isValidId(translationId) &&
+                       incoming().keys().hasAll(['translationKey', 'ar', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['translationKey', 'ar', 'en', 'fr', 'tr', 'idLang', 'ur', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidTranslation(incoming());
+      allow update: if isOwner() && isValidId(translationId) &&
+                       isValidTranslation(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['translationKey', 'ar', 'en', 'fr', 'tr', 'idLang', 'ur', 'updatedBy', 'updatedAt']);
+      allow delete: if isOwner() && isValidId(translationId);
+    }
+  }
+}
