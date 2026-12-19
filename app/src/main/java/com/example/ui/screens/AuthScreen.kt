@@ -1,4 +1,3 @@
-
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
@@ -36,6 +35,7 @@ import com.example.model.AppLanguage
 import com.example.ui.components.YaqeenDropdown
 import com.example.ui.theme.LocalYaqeenColors
 import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
@@ -173,6 +173,41 @@ fun AuthScreen(
         )
     }
 
+    fun firebaseError(error: Exception): String {
+        val code = (error as? FirebaseAuthException)?.errorCode
+        val details = error.localizedMessage ?: error.message ?: "Unknown error"
+
+        return when (code) {
+            "ERROR_INVALID_EMAIL" ->
+                "البريد الإلكتروني غير صالح"
+
+            "ERROR_USER_NOT_FOUND" ->
+                "لا يوجد حساب مسجل بهذا البريد الإلكتروني"
+
+            "ERROR_WRONG_PASSWORD",
+            "ERROR_INVALID_CREDENTIAL" ->
+                "بيانات تسجيل الدخول غير صحيحة"
+
+            "ERROR_USER_DISABLED" ->
+                "هذا الحساب معطّل"
+
+            "ERROR_EMAIL_ALREADY_IN_USE" ->
+                "هذا البريد الإلكتروني مستخدم بالفعل"
+
+            "ERROR_WEAK_PASSWORD" ->
+                "كلمة المرور ضعيفة. استخدم 6 أحرف على الأقل"
+
+            "ERROR_NETWORK_REQUEST_FAILED" ->
+                "تعذر الاتصال بالخادم. تحقق من الإنترنت"
+
+            "ERROR_TOO_MANY_REQUESTS" ->
+                "محاولات كثيرة. حاول لاحقًا"
+
+            else ->
+                "رمز الخطأ: ${code ?: "غير معروف"}\n$details"
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -266,11 +301,7 @@ fun AuthScreen(
             Spacer(Modifier.height(28.dp))
 
             Text(
-                text = if (isRegistering) {
-                    labels[4]
-                } else {
-                    strings.signIn
-                },
+                text = if (isRegistering) labels[4] else strings.signIn,
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Bold
@@ -338,7 +369,7 @@ fun AuthScreen(
 
                                 successMessage = labels[14]
                             } catch (e: Exception) {
-                                errorMessage = labels[9]
+                                errorMessage = firebaseError(e)
                             } finally {
                                 isLoading = false
                             }
@@ -419,25 +450,7 @@ fun AuthScreen(
                             isLoading = false
                             onAuthSuccess()
                         } catch (e: Exception) {
-                            errorMessage = when {
-                                e.message?.contains(
-                                    "already in use",
-                                    ignoreCase = true
-                                ) == true -> labels[10]
-
-                                e.message?.contains(
-                                    "password",
-                                    ignoreCase = true
-                                ) == true -> labels[11]
-
-                                e.message?.contains(
-                                    "email",
-                                    ignoreCase = true
-                                ) == true -> labels[11]
-
-                                else -> labels[9]
-                            }
-
+                            errorMessage = firebaseError(e)
                             isLoading = false
                         }
                     }
@@ -457,11 +470,7 @@ fun AuthScreen(
                     )
                 } else {
                     Text(
-                        text = if (isRegistering) {
-                            labels[4]
-                        } else {
-                            strings.signIn
-                        },
+                        text = if (isRegistering) labels[4] else strings.signIn,
                         fontWeight = FontWeight.Bold
                     )
                 }
