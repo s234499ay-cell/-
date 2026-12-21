@@ -1,3 +1,4 @@
+
 package com.example
 
 import android.os.Build
@@ -6,17 +7,25 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -36,13 +45,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.testTag
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
@@ -103,29 +115,61 @@ private fun YaqeenAppRoot() {
     val context = LocalContext.current
     val appContext = context.applicationContext
     val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
+    val credentialManager = remember(context) {
+        CredentialManager.create(context)
+    }
 
-    val authUserFlow = remember { Firebase.auth.authStateFlow() }
-    val currentUser by authUserFlow.collectAsStateWithLifecycle(initialValue = Firebase.auth.currentUser)
-    var isGuestMode by rememberSaveable { mutableStateOf(false) }
+    val authUserFlow = remember {
+        Firebase.auth.authStateFlow()
+    }
+
+    val currentUser by authUserFlow.collectAsStateWithLifecycle(
+        initialValue = Firebase.auth.currentUser
+    )
+
+    var isGuestMode by rememberSaveable {
+        mutableStateOf(false)
+    }
+
+    var showSplash by rememberSaveable {
+        mutableStateOf(true)
+    }
+
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(2300)
+        showSplash = false
+    }
 
     LaunchedEffect(Unit) {
         if (Firebase.auth.currentUser == null) {
             attemptAutoSignIn(
                 context = context,
                 credentialManager = credentialManager,
-                onAuthSuccess = { isGuestMode = false },
-                onUnauthenticated = { /* Keep auth screen / guest option ready */ },
+                onAuthSuccess = {
+                    isGuestMode = false
+                },
+                onUnauthenticated = {
+                    // Keep auth screen ready
+                },
                 scope = scope
             )
         }
     }
 
     val currentUserId = currentUser?.uid.orEmpty()
-    val prefsRepo = remember(appContext) { PreferencesRepository(appContext) }
+
+    val prefsRepo = remember(appContext) {
+        PreferencesRepository(appContext)
+    }
+
     val firestoreRepo = remember(appContext) {
-        val dbId = appContext.getString(R.string.firestore_database_id)
-        YaqeenFirestoreRepository(FirebaseFirestore.getInstance(dbId), Firebase.auth)
+        val dbId = appContext.getString(
+            R.string.firestore_database_id
+        )
+        YaqeenFirestoreRepository(
+            FirebaseFirestore.getInstance(dbId),
+            Firebase.auth
+        )
     }
 
     key(currentUserId) {
@@ -146,41 +190,114 @@ private fun YaqeenAppRoot() {
         val language by vm.language.collectAsStateWithLifecycle()
         val themeMode by vm.themeMode.collectAsStateWithLifecycle()
         val translationOverrides by vm.translations.collectAsStateWithLifecycle()
+
         val strings = remember(language, translationOverrides) {
             getStrings(language, translationOverrides)
         }
-        val layoutDirection = if (language.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
-        val isArabicOrUrdu = language == AppLanguage.AR || language == AppLanguage.UR
 
-        YaqeenTheme(themeMode = themeMode, isArabicOrUrdu = isArabicOrUrdu) {
+        val layoutDirection = if (language.isRtl) {
+            LayoutDirection.Rtl
+        } else {
+            LayoutDirection.Ltr
+        }
+
+        val isArabicOrUrdu =
+            language == AppLanguage.AR || language == AppLanguage.UR
+
+        YaqeenTheme(
+            themeMode = themeMode,
+            isArabicOrUrdu = isArabicOrUrdu
+        ) {
             CompositionLocalProvider(
                 LocalLayoutDirection provides layoutDirection,
                 LocalAppStrings provides strings,
                 LocalAppLanguage provides language
             ) {
-                if (currentUser == null && !isGuestMode) {
-                    AuthScreen(
-                        onAuthSuccess = { isGuestMode = false },
-                        onContinueAsGuest = { isGuestMode = true },
-                        onLanguageSelected = vm::setLanguage
-                    )
-                } else {
-                    YaqeenMainShell(
-                        vm = vm,
-                        fallbackName = currentUser?.displayName ?: strings.guestModeLabel,
-                        fallbackEmail = currentUser?.email.orEmpty(),
-                        onRequireSignIn = { isGuestMode = false },
-                        onSignOut = {
-                            signOutFromGoogle(
-                                credentialManager = credentialManager,
-                                scope = scope,
-                                onSignOutComplete = { isGuestMode = false }
-                            )
-                        }
-                    )
+                Box(modifier = Modifier.fillMaxSize()) {
+
+                    if (currentUser == null && !isGuestMode) {
+                        AuthScreen(
+                            onAuthSuccess = {
+                                isGuestMode = false
+                            },
+                            onContinueAsGuest = {
+                                isGuestMode = true
+                            },
+                            onLanguageSelected = vm::setLanguage
+                        )
+                    } else {
+                        YaqeenMainShell(
+                            vm = vm,
+                            fallbackName = currentUser?.displayName
+                                ?: strings.guestModeLabel,
+                            fallbackEmail = currentUser?.email.orEmpty(),
+                            onRequireSignIn = {
+                                isGuestMode = false
+                            },
+                            onSignOut = {
+                                signOutFromGoogle(
+                                    credentialManager = credentialManager,
+                                    scope = scope,
+                                    onSignOutComplete = {
+                                        isGuestMode = false
+                                    }
+                                )
+                            }
+                        )
+                    }
+
+                    AnimatedVisibility(
+                        visible = showSplash,
+                        modifier = Modifier.fillMaxSize(),
+                        enter = fadeIn(
+                            animationSpec = tween(350)
+                        ),
+                        exit = fadeOut(
+                            animationSpec = tween(600)
+                        )
+                    ) {
+                        YaqeenSplashScreen()
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun YaqeenSplashScreen() {
+    val transition = rememberInfiniteTransition(
+        label = "yaqeen_logo_animation"
+    )
+
+    val logoScale by transition.animateFloat(
+        initialValue = 0.96f,
+        targetValue = 1.04f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(
+                durationMillis = 1100,
+                easing = LinearEasing
+            ),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "logo_scale"
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFF202E26)),
+        contentAlignment = Alignment.Center
+    ) {
+        Image(
+            painter = painterResource(
+                id = R.drawable.yaqeen_logo
+            ),
+            contentDescription = "شعار يقين",
+            modifier = Modifier
+                .size(260.dp)
+                .scale(logoScale)
+        )
     }
 }
 
@@ -195,9 +312,13 @@ private fun YaqeenMainShell(
     val strings = LocalAppStrings.current
     val reduceMotion = LocalReduceMotion.current
     val scope = rememberCoroutineScope()
-    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    val drawerState = rememberDrawerState(
+        initialValue = DrawerValue.Closed
+    )
     val navController = rememberNavController()
-    val snackbarHostState = remember { SnackbarHostState() }
+    val snackbarHostState = remember {
+        SnackbarHostState()
+    }
 
     val isOwner by vm.isOwner.collectAsStateWithLifecycle()
     val statusMessage by vm.statusMessage.collectAsStateWithLifecycle()
@@ -226,14 +347,22 @@ private fun YaqeenMainShell(
     }
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = navBackStackEntry?.destination?.route ?: AppSection.HOME.route
+    val currentRoute = navBackStackEntry?.destination?.route
+        ?: AppSection.HOME.route
+
     val currentSection = remember(currentRoute) {
-        AppSection.entries.firstOrNull { it.route == currentRoute } ?: AppSection.HOME
+        AppSection.entries.firstOrNull {
+            it.route == currentRoute
+        } ?: AppSection.HOME
     }
 
     fun navigateToSection(section: AppSection) {
-        scope.launch { drawerState.close() }
+        scope.launch {
+            drawerState.close()
+        }
+
         if (currentRoute == section.route) return
+
         navController.navigate(section.route) {
             popUpTo(navController.graph.findStartDestination().id) {
                 saveState = true
@@ -244,7 +373,10 @@ private fun YaqeenMainShell(
     }
 
     fun navigateHome() {
-        scope.launch { drawerState.close() }
+        scope.launch {
+            drawerState.close()
+        }
+
         navController.navigate(AppSection.HOME.route) {
             popUpTo(navController.graph.findStartDestination().id) {
                 inclusive = false
@@ -255,7 +387,9 @@ private fun YaqeenMainShell(
 
     if (drawerState.isOpen) {
         BackHandler {
-            scope.launch { drawerState.close() }
+            scope.launch {
+                drawerState.close()
+            }
         }
     }
 
@@ -272,12 +406,19 @@ private fun YaqeenMainShell(
         AppSection.OWNER_STUDIO -> strings.navOwnerStudio
     }
 
-    val isDrawerShowing = drawerState.isOpen || drawerState.targetValue == DrawerValue.Open
-    val contentBlurModifier = if (isDrawerShowing && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        Modifier.blur(12.dp)
-    } else {
-        Modifier
-    }
+    val isDrawerShowing =
+        drawerState.isOpen ||
+            drawerState.targetValue == DrawerValue.Open
+
+    val contentBlurModifier =
+        if (
+            isDrawerShowing &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+        ) {
+            Modifier.blur(12.dp)
+        } else {
+            Modifier
+        }
 
     ModalNavigationDrawer(
         drawerState = drawerState,
@@ -285,16 +426,22 @@ private fun YaqeenMainShell(
         drawerContent = {
             YaqeenDrawerContent(
                 currentSection = currentSection,
-                displayName = userProfile?.displayName?.ifBlank { fallbackName } ?: fallbackName,
+                displayName = userProfile?.displayName
+                    ?.ifBlank { fallbackName }
+                    ?: fallbackName,
                 isGuest = vm.isGuest,
                 isOwner = isOwner,
                 onNavigate = ::navigateToSection,
                 onSignInClick = {
-                    scope.launch { drawerState.close() }
+                    scope.launch {
+                        drawerState.close()
+                    }
                     onRequireSignIn()
                 },
                 onSignOutClick = {
-                    scope.launch { drawerState.close() }
+                    scope.launch {
+                        drawerState.close()
+                    }
                     onSignOut()
                 }
             )
@@ -307,28 +454,45 @@ private fun YaqeenMainShell(
                     .then(contentBlurModifier),
                 containerColor = MaterialTheme.colorScheme.background,
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
-                snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+                snackbarHost = {
+                    SnackbarHost(
+                        hostState = snackbarHostState
+                    )
+                },
                 topBar = {
                     YaqeenTopBar(
                         title = sectionTitle,
-                        onOpenDrawer = { scope.launch { drawerState.open() } },
-                        trailingAction = if (isOwner && currentSection != AppSection.OWNER_STUDIO) {
-                            {
-                                IconButton(
-                                    onClick = { navigateToSection(AppSection.OWNER_STUDIO) },
-                                    modifier = Modifier.testTag("topbar_owner_studio")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.AdminPanelSettings,
-                                        contentDescription = strings.navOwnerStudio,
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                }
+                        onOpenDrawer = {
+                            scope.launch {
+                                drawerState.open()
                             }
-                        } else null
+                        },
+                        trailingAction =
+                            if (
+                                isOwner &&
+                                currentSection != AppSection.OWNER_STUDIO
+                            ) {
+                                {
+                                    IconButton(
+                                        onClick = {
+                                            navigateToSection(
+                                                AppSection.OWNER_STUDIO
+                                            )
+                                        },
+                                        modifier = Modifier.testTag(
+                                            "topbar_owner_studio"
+                                        )
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.AdminPanelSettings,
+                                            contentDescription = strings.navOwnerStudio,
+                                            tint = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                }
+                            } else null
                     )
                 }
-                // Deliberately NO bottomBar (§8 & §20: no persistent bottom bar showing name/version/About)
             ) { innerPadding ->
                 NavHost(
                     navController = navController,
@@ -337,12 +501,22 @@ private fun YaqeenMainShell(
                         .fillMaxSize()
                         .padding(innerPadding),
                     enterTransition = {
-                        if (reduceMotion) EnterTransition.None
-                        else fadeIn(animationSpec = tween(220))
+                        if (reduceMotion) {
+                            EnterTransition.None
+                        } else {
+                            fadeIn(
+                                animationSpec = tween(220)
+                            )
+                        }
                     },
                     exitTransition = {
-                        if (reduceMotion) ExitTransition.None
-                        else fadeOut(animationSpec = tween(180))
+                        if (reduceMotion) {
+                            ExitTransition.None
+                        } else {
+                            fadeOut(
+                                animationSpec = tween(180)
+                            )
+                        }
                     }
                 ) {
                     composable(AppSection.HOME.route) {
@@ -359,7 +533,6 @@ private fun YaqeenMainShell(
                     }
 
                     composable(AppSection.QURAN.route) {
-                        // §13: ZERO breadcrumbs and ZERO reserved empty space in Quran
                         QuranScreen(
                             quranCatalog = quranCatalog,
                             isOwner = isOwner,
@@ -425,8 +598,12 @@ private fun YaqeenMainShell(
                             isGuest = vm.isGuest,
                             isOwner = isOwner,
                             onNavigateHome = ::navigateHome,
-                            onEditProfile = { navigateToSection(AppSection.EDIT_PROFILE) },
-                            onOpenOwnerStudio = { navigateToSection(AppSection.OWNER_STUDIO) },
+                            onEditProfile = {
+                                navigateToSection(AppSection.EDIT_PROFILE)
+                            },
+                            onOpenOwnerStudio = {
+                                navigateToSection(AppSection.OWNER_STUDIO)
+                            },
                             onSignInClick = onRequireSignIn,
                             onSignOutClick = onSignOut
                         )
@@ -438,9 +615,16 @@ private fun YaqeenMainShell(
                             fallbackName = fallbackName,
                             isGuest = vm.isGuest,
                             onNavigateHome = ::navigateHome,
-                            onNavigateProfile = { navigateToSection(AppSection.PROFILE) },
+                            onNavigateProfile = {
+                                navigateToSection(AppSection.PROFILE)
+                            },
                             onSaveProfile = { displayName, bio, city ->
-                                vm.saveProfile(displayName, bio, city, strings.savedSuccess)
+                                vm.saveProfile(
+                                    displayName,
+                                    bio,
+                                    city,
+                                    strings.savedSuccess
+                                )
                             },
                             onSignInClick = onRequireSignIn
                         )
@@ -473,7 +657,6 @@ private fun YaqeenMainShell(
                 }
             }
 
-            // Extra input-blocking barrier while drawer is open (§8)
             if (isDrawerShowing) {
                 Box(
                     modifier = Modifier
@@ -481,7 +664,9 @@ private fun YaqeenMainShell(
                         .background(Color.Transparent)
                         .pointerInput(Unit) {
                             detectTapGestures {
-                                scope.launch { drawerState.close() }
+                                scope.launch {
+                                    drawerState.close()
+                                }
                             }
                         }
                 )
