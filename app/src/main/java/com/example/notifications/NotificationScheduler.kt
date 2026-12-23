@@ -241,15 +241,16 @@ object NotificationScheduler {
             IslamicCalendarAndPrayerCalculator.getDayName(lang)
 
         val remainingMillis =
-            schedule.remainingMinutes.coerceAtLeast(0) * 60_000L
+            schedule.remainingMillis.coerceAtLeast(0L)
 
-        val hoursLeft = schedule.remainingMinutes / 60
-        val minsLeft = schedule.remainingMinutes % 60
+        val remainingSeconds = remainingMillis / 1000L
+        val hoursLeft = remainingSeconds / 3600L
+        val minutesLeft = (remainingSeconds % 3600L) / 60L
 
         val countdown = if (hoursLeft > 0) {
-            "${hoursLeft}h ${minsLeft}m"
+            "${hoursLeft}h ${minutesLeft}m"
         } else {
-            "${minsLeft}m"
+            "${minutesLeft}m"
         }
 
         val title =
