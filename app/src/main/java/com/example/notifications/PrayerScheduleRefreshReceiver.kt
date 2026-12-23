@@ -1,4 +1,3 @@
-
 package com.example.notifications
 
 import android.app.AlarmManager
@@ -43,6 +42,14 @@ class PrayerScheduleRefreshReceiver : BroadcastReceiver() {
                 val repository = PreferencesRepository(appContext)
 
                 val prefs = repository.notificationPrefsFlow.first()
+
+                // جدولة الفحص القادم قبل تنفيذ بقية العمليات.
+                if (prefs.persistentEnabled) {
+                    schedulePersistentCheck(appContext)
+                } else {
+                    cancelPersistentCheck(appContext)
+                }
+
                 val city = repository.selectedCityFlow.first()
                 val language = repository.languageFlow.first()
 
@@ -69,14 +76,8 @@ class PrayerScheduleRefreshReceiver : BroadcastReceiver() {
                     timezoneHours = city.timezoneHours
                 )
 
-                if (prefs.persistentEnabled) {
-                    schedulePersistentCheck(appContext)
-                } else {
-                    cancelPersistentCheck(appContext)
-                }
-
             } catch (_: Exception) {
-                // لا نوقف التطبيق إذا تعذر تحديث المواقيت.
+                // نحافظ على عمل التطبيق عند حدوث أي خطأ.
             } finally {
                 pendingResult.finish()
             }
@@ -87,7 +88,8 @@ class PrayerScheduleRefreshReceiver : BroadcastReceiver() {
         context: Context,
         timezoneHours: Double
     ) {
-        val offsetMillis = (timezoneHours * 60 * 60 * 1000).toInt()
+        val offsetMillis =
+            (timezoneHours * 60 * 60 * 1000).toInt()
 
         val timezone = SimpleTimeZone(
             offsetMillis,
@@ -154,8 +156,8 @@ class PrayerScheduleRefreshReceiver : BroadcastReceiver() {
         val alarmManager =
             context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
-        val triggerAt = System.currentTimeMillis() +
-            PERSISTENT_CHECK_INTERVAL
+        val triggerAt =
+            System.currentTimeMillis() + PERSISTENT_CHECK_INTERVAL
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             alarmManager.setAndAllowWhileIdle(
