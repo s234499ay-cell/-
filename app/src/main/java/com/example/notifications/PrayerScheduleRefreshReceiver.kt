@@ -16,7 +16,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.util.Calendar
-import java.util.Locale
 import java.util.SimpleTimeZone
 
 class PrayerScheduleRefreshReceiver : BroadcastReceiver() {
@@ -25,7 +24,14 @@ class PrayerScheduleRefreshReceiver : BroadcastReceiver() {
         const val ACTION_DAILY_REFRESH =
             "com.example.notifications.ACTION_DAILY_REFRESH"
 
+        const val ACTION_PERSISTENT_CHECK =
+            "com.example.notifications.ACTION_PERSISTENT_CHECK"
+
         private const val DAILY_REFRESH_REQUEST_CODE = 7001
+        private const val PERSISTENT_CHECK_REQUEST_CODE = 7002
+
+        private const val PERSISTENT_CHECK_INTERVAL =
+            15 * 60 * 1000L
     }
 
     override fun onReceive(context: Context, intent: Intent?) {
@@ -62,6 +68,12 @@ class PrayerScheduleRefreshReceiver : BroadcastReceiver() {
                     context = appContext,
                     timezoneHours = city.timezoneHours
                 )
+
+                if (prefs.persistentEnabled) {
+                    schedulePersistentCheck(appContext)
+                } else {
+                    cancelPersistentCheck(appContext)
+                }
 
             } catch (_: Exception) {
                 // لا نوقف التطبيق إذا تعذر تحديث المواقيت.
@@ -120,6 +132,68 @@ class PrayerScheduleRefreshReceiver : BroadcastReceiver() {
                 nextMidnight.timeInMillis,
                 pendingIntent
             )
+        }
+    }
+
+    private fun schedulePersistentCheck(context: Context) {
+        val intent = Intent(
+            context,
+            PrayerScheduleRefreshReceiver::class.java
+        ).apply {
+            action = ACTION_PERSISTENT_CHECK
+        }
+
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            PERSISTENT_CHECK_REQUEST_CODE,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or
+                PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val alarmManager =
+            context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+
+        val triggerAt = System.currentTimeMillis() +
+            PERSISTENT_CHECK_INTERVAL
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            alarmManager.setAndAllowWhileIdle(
+                AlarmManager.RTC_WAKEUP,
+                triggerAt,
+                pendingIntent
+            )
+        } else {
+            alarmManager.set(
+                AlarmManager.RTC_WAKEUP,
+                triggerAt,
+                pendingIntent
+            )
+        }
+    }
+
+    private fun cancelPersistentCheck(context: Context) {
+        val intent = Intent(
+            context,
+            PrayerScheduleRefreshReceiver::class.java
+        ).apply {
+            action = ACTION_PERSISTENT_CHECK
+        }
+
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            PERSISTENT_CHECK_REQUEST_CODE,
+            intent,
+            PendingIntent.FLAG_NO_CREATE or
+                PendingIntent.FLAG_IMMUTABLE
+        )
+
+        if (pendingIntent != null) {
+            val alarmManager =
+                context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+
+            alarmManager.cancel(pendingIntent)
+            pendingIntent.cancel()
         }
     }
 }
