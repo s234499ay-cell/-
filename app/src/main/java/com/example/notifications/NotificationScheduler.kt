@@ -20,6 +20,7 @@ import com.example.model.AppLanguage
 import com.example.model.NotificationPreferences
 import com.example.util.DailyPrayerSchedule
 import com.example.util.IslamicCalendarAndPrayerCalculator
+import java.util.Calendar
 
 object NotificationScheduler {
 
@@ -462,3 +463,4 @@ object NotificationScheduler {
         }
     }
 }
+ 
