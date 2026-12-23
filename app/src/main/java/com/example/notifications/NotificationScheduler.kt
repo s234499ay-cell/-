@@ -1,4 +1,3 @@
-
 package com.example.notifications
 
 import android.Manifest
@@ -32,6 +31,7 @@ object NotificationScheduler {
     const val CHANNEL_ADHKAR = "yaqeen_adhkar"
 
     private const val PERSISTENT_NOTIF_ID = 1001
+    private const val PERSISTENT_REFRESH_REQUEST_CODE = 7003
 
     fun hasNotificationPermission(context: Context): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -99,13 +99,32 @@ object NotificationScheduler {
 
         if (!hasNotificationPermission(context)) {
             cancelPersistentNotification(context)
+            cancelAlarm(context, PERSISTENT_REFRESH_REQUEST_CODE)
             return
         }
 
         if (prefs.persistentEnabled) {
             showPersistentNotification(context, schedule, lang, strings)
+
+            // تحديث الإشعار بعد موعد الصلاة القادمة.
+            val refreshTrigger =
+                nextPrayerCalendar(
+                    schedule.nextPrayer.hour,
+                    schedule.nextPrayer.minute
+                ).timeInMillis + 10_000L
+
+            scheduleAlarm(
+                context,
+                PERSISTENT_REFRESH_REQUEST_CODE,
+                refreshTrigger,
+                PrayerAlarmReceiver.TYPE_PERSISTENT_REFRESH,
+                schedule.nextPrayer.label,
+                prefs.fajrSpecialPhraseEnabled,
+                lang.code
+            )
         } else {
             cancelPersistentNotification(context)
+            cancelAlarm(context, PERSISTENT_REFRESH_REQUEST_CODE)
         }
 
         val next = schedule.nextPrayer
@@ -464,4 +483,3 @@ object NotificationScheduler {
         }
     }
 }
- 
