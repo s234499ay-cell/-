@@ -29,8 +29,9 @@ class PrayerScheduleRefreshReceiver : BroadcastReceiver() {
         private const val DAILY_REFRESH_REQUEST_CODE = 7001
         private const val PERSISTENT_CHECK_REQUEST_CODE = 7002
 
+        // فحص الإشعار الدائم كل دقيقتين.
         private const val PERSISTENT_CHECK_INTERVAL =
-            15 * 60 * 1000L
+            2 * 60 * 1000L
     }
 
     override fun onReceive(context: Context, intent: Intent?) {
@@ -43,7 +44,6 @@ class PrayerScheduleRefreshReceiver : BroadcastReceiver() {
 
                 val prefs = repository.notificationPrefsFlow.first()
 
-                // جدولة الفحص القادم قبل تنفيذ بقية العمليات.
                 if (prefs.persistentEnabled) {
                     schedulePersistentCheck(appContext)
                 } else {
@@ -77,7 +77,7 @@ class PrayerScheduleRefreshReceiver : BroadcastReceiver() {
                 )
 
             } catch (_: Exception) {
-                // نحافظ على عمل التطبيق عند حدوث أي خطأ.
+                // لا نوقف التطبيق إذا تعذر تحديث المواقيت.
             } finally {
                 pendingResult.finish()
             }
