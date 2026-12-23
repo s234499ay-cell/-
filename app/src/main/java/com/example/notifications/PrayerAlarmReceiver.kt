@@ -1,3 +1,4 @@
+
 package com.example.notifications
 
 import android.content.BroadcastReceiver
@@ -31,9 +32,31 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         val langCode = intent.getStringExtra(EXTRA_LANG_CODE) ?: "ar"
 
         when (type) {
+            TYPE_PERSISTENT_REFRESH -> {
+                val refreshIntent = Intent(
+                    context,
+                    PrayerScheduleRefreshReceiver::class.java
+                ).apply {
+                    action =
+                        PrayerScheduleRefreshReceiver.ACTION_PERSISTENT_CHECK
+                }
+
+                context.sendBroadcast(refreshIntent)
+            }
+
             TYPE_PRE_PRAYER_VOICE -> {
-                val title = if (langCode == "ar") "اقترب وقت صلاة $prayerName" else "Approaching $prayerName Prayer"
-                val body = if (langCode == "ar") "استعد للصلاة — تبقى دقائق معدودة" else "Prepare for prayer"
+                val title = if (langCode == "ar") {
+                    "اقترب وقت صلاة $prayerName"
+                } else {
+                    "Approaching $prayerName Prayer"
+                }
+
+                val body = if (langCode == "ar") {
+                    "استعد للصلاة — تبقى دقائق معدودة"
+                } else {
+                    "Prepare for prayer"
+                }
+
                 NotificationScheduler.showAlertNotification(
                     context = context,
                     channelId = NotificationScheduler.CHANNEL_PRE_PRAYER,
@@ -41,16 +64,34 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                     title = title,
                     body = body
                 )
+
                 speakText(context, title, langCode)
             }
+
             TYPE_ADHAN -> {
-                val isFajr = prayerName.contains("فجر") || prayerName.equals("Fajr", ignoreCase = true)
-                val title = if (langCode == "ar") "حان الآن موعد صلاة $prayerName" else "Time for $prayerName Prayer"
-                val body = if (isFajr && fajrPhrase) {
-                    if (langCode == "ar") "حي على الصلاة — الصلاة خير من النوم" else "Prayer is better than sleep"
+                val isFajr = prayerName.contains("فجر") ||
+                    prayerName.equals("Fajr", ignoreCase = true)
+
+                val title = if (langCode == "ar") {
+                    "حان الآن موعد صلاة $prayerName"
                 } else {
-                    if (langCode == "ar") "الله أكبر، حي على الصلاة" else "Allahu Akbar — Come to prayer"
+                    "Time for $prayerName Prayer"
                 }
+
+                val body = if (isFajr && fajrPhrase) {
+                    if (langCode == "ar") {
+                        "حي على الصلاة — الصلاة خير من النوم"
+                    } else {
+                        "Prayer is better than sleep"
+                    }
+                } else {
+                    if (langCode == "ar") {
+                        "الله أكبر، حي على الصلاة"
+                    } else {
+                        "Allahu Akbar — Come to prayer"
+                    }
+                }
+
                 NotificationScheduler.showAlertNotification(
                     context = context,
                     channelId = NotificationScheduler.CHANNEL_ADHAN,
@@ -58,19 +99,29 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                     title = title,
                     body = body
                 )
+
                 try {
-                    val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+                    val uri = RingtoneManager.getDefaultUri(
+                        RingtoneManager.TYPE_NOTIFICATION
+                    )
                     RingtoneManager.getRingtone(context, uri)?.play()
                 } catch (_: Exception) {
                 }
             }
+
             TYPE_SALAWAT -> {
-                val title = if (langCode == "ar") "الصلاة على النبي ﷺ" else "Salawat Reminder ﷺ"
+                val title = if (langCode == "ar") {
+                    "الصلاة على النبي ﷺ"
+                } else {
+                    "Salawat Reminder ﷺ"
+                }
+
                 val body = if (langCode == "ar") {
                     "اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ"
                 } else {
                     "O Allah, send peace and blessings upon Prophet Muhammad ﷺ"
                 }
+
                 NotificationScheduler.showAlertNotification(
                     context = context,
                     channelId = NotificationScheduler.CHANNEL_SALAWAT,
@@ -79,9 +130,20 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                     body = body
                 )
             }
+
             TYPE_IQAMAH -> {
-                val title = if (langCode == "ar") "تذكير بالإقامة — $prayerName" else "Iqamah Reminder — $prayerName"
-                val body = if (langCode == "ar") "أقم الصلاة يرحمك الله" else "Time for Iqamah"
+                val title = if (langCode == "ar") {
+                    "تذكير بالإقامة — $prayerName"
+                } else {
+                    "Iqamah Reminder — $prayerName"
+                }
+
+                val body = if (langCode == "ar") {
+                    "أقم الصلاة يرحمك الله"
+                } else {
+                    "Time for Iqamah"
+                }
+
                 NotificationScheduler.showAlertNotification(
                     context = context,
                     channelId = NotificationScheduler.CHANNEL_IQAMAH,
@@ -90,9 +152,20 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                     body = body
                 )
             }
+
             TYPE_ADHKAR_ME -> {
-                val title = if (langCode == "ar") "تذكير أذكار الصباح والمساء" else "Morning & Evening Adhkar"
-                val body = if (langCode == "ar") "لا تنسَ وردك اليومي من الأذكار في يقين" else "Remember your daily Adhkar in Yaqeen"
+                val title = if (langCode == "ar") {
+                    "تذكير أذكار الصباح والمساء"
+                } else {
+                    "Morning & Evening Adhkar"
+                }
+
+                val body = if (langCode == "ar") {
+                    "لا تنسَ وردك اليومي من الأذكار في يقين"
+                } else {
+                    "Remember your daily Adhkar in Yaqeen"
+                }
+
                 NotificationScheduler.showAlertNotification(
                     context = context,
                     channelId = NotificationScheduler.CHANNEL_ADHKAR,
@@ -101,9 +174,20 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                     body = body
                 )
             }
+
             TYPE_ADHKAR_POST_PRAYER -> {
-                val title = if (langCode == "ar") "أذكار ما بعد الصلاة المفروضة" else "Post-Prayer Adhkar"
-                val body = if (langCode == "ar") "مضت 20 دقيقة على الأذان — لا تنسَ أذكار الصلاة" else "20 minutes since Adhan — remember post-prayer Adhkar"
+                val title = if (langCode == "ar") {
+                    "أذكار ما بعد الصلاة المفروضة"
+                } else {
+                    "Post-Prayer Adhkar"
+                }
+
+                val body = if (langCode == "ar") {
+                    "مضت 20 دقيقة على الأذان — لا تنسَ أذكار الصلاة"
+                } else {
+                    "20 minutes since Adhan — remember post-prayer Adhkar"
+                }
+
                 NotificationScheduler.showAlertNotification(
                     context = context,
                     channelId = NotificationScheduler.CHANNEL_ADHKAR,
@@ -115,12 +199,31 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         }
     }
 
-    private fun speakText(context: Context, text: String, langCode: String) {
+    private fun speakText(
+        context: Context,
+        text: String,
+        langCode: String
+    ) {
         var tts: TextToSpeech? = null
+
         tts = TextToSpeech(context.applicationContext) { status ->
             if (status == TextToSpeech.SUCCESS) {
-                tts?.language = Locale.forLanguageTag(langCode)
-                tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "yaqeen_voice_alert")
+                val engine = tts ?: return@TextToSpeech
+
+                val result = engine.setLanguage(
+                    Locale.forLanguageTag(langCode)
+                )
+
+                if (result != TextToSpeech.LANG_MISSING_DATA &&
+                    result != TextToSpeech.LANG_NOT_SUPPORTED
+                ) {
+                    engine.speak(
+                        text,
+                        TextToSpeech.QUEUE_FLUSH,
+                        null,
+                        "yaqeen_voice_alert"
+                    )
+                }
             }
         }
     }
