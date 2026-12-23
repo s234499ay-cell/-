@@ -1,3 +1,4 @@
+
 package com.example.notifications
 
 import android.Manifest
@@ -9,6 +10,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.SystemClock
+import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -106,7 +109,6 @@ object NotificationScheduler {
         if (prefs.persistentEnabled) {
             showPersistentNotification(context, schedule, lang, strings)
 
-            // تحديث الإشعار بعد موعد الصلاة القادمة.
             val refreshTrigger =
                 nextPrayerCalendar(
                     schedule.nextPrayer.hour,
@@ -286,6 +288,43 @@ object NotificationScheduler {
                 PendingIntent.FLAG_IMMUTABLE
         )
 
+        // ربط ملف التصميم المخصص.
+        val remoteViews = RemoteViews(
+            context.packageName,
+            R.layout.notification_prayer_persistent
+        )
+
+        remoteViews.setTextViewText(
+            R.id.notificationDay,
+            day
+        )
+
+        remoteViews.setTextViewText(
+            R.id.notificationPrayerName,
+            schedule.nextPrayer.label
+        )
+
+        remoteViews.setTextViewText(
+            R.id.notificationPrayerTime,
+            schedule.nextPrayer.formatted(lang)
+        )
+
+        remoteViews.setTextViewText(
+            R.id.notificationDates,
+            "$hijri | $greg"
+        )
+
+        // عداد تنازلي حي بالساعات والدقائق والثواني.
+        val chronometerBase =
+            SystemClock.elapsedRealtime() + remainingMillis
+
+        remoteViews.setChronometer(
+            R.id.notificationCountdown,
+            chronometerBase,
+            null,
+            true
+        )
+
         val notification = NotificationCompat.Builder(
             context,
             CHANNEL_PERSISTENT
@@ -294,12 +333,11 @@ object NotificationScheduler {
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(
-                NotificationCompat.BigTextStyle().bigText(body)
+                NotificationCompat.DecoratedCustomViewStyle()
             )
+            .setCustomBigContentView(remoteViews)
             .setWhen(System.currentTimeMillis() + remainingMillis)
-            .setUsesChronometer(true)
-            .setChronometerCountDown(true)
-            .setShowWhen(true)
+            .setShowWhen(false)
             .setOngoing(true)
             .setAutoCancel(false)
             .setOnlyAlertOnce(true)
