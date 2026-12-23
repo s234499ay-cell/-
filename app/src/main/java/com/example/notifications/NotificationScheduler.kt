@@ -8,10 +8,9 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.os.Build
-import android.os.SystemClock
 import android.util.Log
-import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -37,6 +36,9 @@ object NotificationScheduler {
 
     private const val PERSISTENT_NOTIF_ID = 1001
     private const val PERSISTENT_REFRESH_REQUEST_CODE = 7003
+
+    private const val GREEN = 0xFF102F25.toInt()
+    private const val GOLD = 0xFFD8BD75.toInt()
 
     fun hasNotificationPermission(context: Context): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -64,6 +66,8 @@ object NotificationScheduler {
             ).apply {
                 description = "Displays the next prayer and remaining time"
                 setShowBadge(false)
+                enableLights(false)
+                enableVibration(false)
             },
             NotificationChannel(
                 CHANNEL_PRE_PRAYER,
@@ -92,7 +96,9 @@ object NotificationScheduler {
             )
         )
 
-        channels.forEach { manager.createNotificationChannel(it) }
+        channels.forEach {
+            manager.createNotificationChannel(it)
+        }
     }
 
     fun syncAllNotifications(
@@ -264,10 +270,9 @@ object NotificationScheduler {
         }
 
         try {
-            val notificationManager =
-                NotificationManagerCompat.from(context)
+            val manager = NotificationManagerCompat.from(context)
 
-            if (!notificationManager.areNotificationsEnabled()) {
+            if (!manager.areNotificationsEnabled()) {
                 Log.e(TAG, "App notifications are disabled")
                 return
             }
@@ -283,7 +288,7 @@ object NotificationScheduler {
                 if (channel == null ||
                     channel.importance == NotificationManager.IMPORTANCE_NONE
                 ) {
-                    Log.e(TAG, "Persistent channel is blocked or missing")
+                    Log.e(TAG, "Persistent channel is blocked")
                     return
                 }
             }
@@ -299,7 +304,6 @@ object NotificationScheduler {
 
             val prayerName = schedule.nextPrayer.label
             val prayerTime = schedule.nextPrayer.formatted(lang)
-
             val remainingMillis =
                 schedule.remainingMillis.coerceAtLeast(0L)
 
@@ -311,98 +315,67 @@ object NotificationScheduler {
                     PendingIntent.FLAG_IMMUTABLE
             )
 
-            // عدّاد تنازلي باستخدام ساعة الجهاز المنقضية.
-            val chronometerBase =
-                SystemClock.elapsedRealtime() + remainingMillis
+            val countdownText = formatRemaining(remainingMillis)
 
-            val remoteViews = RemoteViews(
-                context.packageName,
-                R.layout.notification_prayer_persistent
-            ).apply {
-                setTextViewText(R.id.notificationDay, day)
-                setTextViewText(
-                    R.id.notificationPrayerName,
-                    prayerName
-                )
-                setTextViewText(
-                    R.id.notificationPrayerTime,
-                    prayerTime
-                )
-                setTextViewText(
-                    R.id.notificationDates,
-                    "$hijri | $greg"
-                )
-                setChronometer(
-                    R.id.notificationCountdown,
-                    chronometerBase,
-                    "%s",
-                    true
-                )
-            }
-
-            // إشعار احتياطي نصي إذا تعذر إنشاء الواجهة المخصصة.
-            val fallback = NotificationCompat.Builder(
+            val notification = NotificationCompat.Builder(
                 context,
                 CHANNEL_PERSISTENT
             )
                 .setSmallIcon(R.drawable.ic_tasbih)
-                .setContentTitle("يقين | الصلاة القادمة: $prayerName")
+                .setColor(GREEN)
+                .setColorized(true)
+                .setContentTitle("يقين  •  مواقيت الصلاة")
                 .setContentText(
-                    "$prayerTime • $day • $hijri"
+                    "الصلاة القادمة: $prayerName  •  $prayerTime"
                 )
                 .setStyle(
-                    NotificationCompat.BigTextStyle().bigText(
-                        "$prayerName\n$prayerTime\n$day\n$hijri\n$greg"
-                    )
+                    NotificationCompat.BigTextStyle()
+                        .setBigContentTitle("يقين  •  مواقيت الصلاة")
+                        .bigText(
+                            "الصلاة القادمة\n" +
+                                "$prayerName — $prayerTime\n\n" +
+                                "الوقت المتبقي\n" +
+                                "$countdownText\n\n" +
+                                "$day\n" +
+                                "$hijri\n" +
+                                "$greg"
+                        )
                 )
+                .setSubText("الوقت المتبقي: $countdownText")
                 .setContentIntent(tapIntent)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setCategory(NotificationCompat.CATEGORY_STATUS)
                 .setOngoing(true)
                 .setAutoCancel(false)
                 .setOnlyAlertOnce(true)
                 .setShowWhen(false)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .build()
 
-            val notification = try {
-                NotificationCompat.Builder(
-                    context,
-                    CHANNEL_PERSISTENT
-                )
-                    .setSmallIcon(R.drawable.ic_tasbih)
-                    .setContentTitle("يقين | مواقيت الصلاة")
-                    .setContentText(
-                        "$prayerName • $prayerTime"
-                    )
-                    .setStyle(
-                        NotificationCompat.DecoratedCustomViewStyle()
-                    )
-                    .setCustomContentView(remoteViews)
-                    .setCustomBigContentView(remoteViews)
-                    .setContentIntent(tapIntent)
-                    .setPriority(NotificationCompat.PRIORITY_LOW)
-                    .setOngoing(true)
-                    .setAutoCancel(false)
-                    .setOnlyAlertOnce(true)
-                    .setShowWhen(false)
-                    .setWhen(System.currentTimeMillis())
-                    .build()
-            } catch (e: Exception) {
-                Log.e(TAG, "Custom notification creation failed", e)
-                fallback
-            }
+            manager.notify(PERSISTENT_NOTIF_ID, notification)
 
-            notificationManager.notify(
-                PERSISTENT_NOTIF_ID,
-                notification
-            )
-
-            Log.d(TAG, "Persistent notification posted")
+            Log.d(TAG, "Persistent notification posted successfully")
 
         } catch (e: SecurityException) {
             Log.e(TAG, "Notification security exception", e)
         } catch (e: Exception) {
             Log.e(TAG, "Persistent notification failed", e)
         }
+    }
+
+    private fun formatRemaining(millis: Long): String {
+        val totalSeconds = millis / 1000L
+        val hours = totalSeconds / 3600L
+        val minutes = (totalSeconds % 3600L) / 60L
+        val seconds = totalSeconds % 60L
+
+        return String.format(
+            java.util.Locale.getDefault(),
+            "%02d:%02d:%02d",
+            hours,
+            minutes,
+            seconds
+        )
     }
 
     fun cancelPersistentNotification(context: Context) {
