@@ -1,3 +1,4 @@
+
 package com.example.util
 
 import android.os.Build
@@ -58,7 +59,8 @@ data class PrayerTimeSlot(
 data class DailyPrayerSchedule(
     val slots: List<PrayerTimeSlot>,
     val nextPrayer: PrayerTimeSlot,
-    val remainingMinutes: Int
+    val remainingMinutes: Int,
+    val remainingMillis: Long = remainingMinutes * 60_000L
 )
 
 object IslamicCalendarAndPrayerCalculator {
@@ -128,7 +130,6 @@ object IslamicCalendarAndPrayerCalculator {
             )
         }
 
-        // Kuwaiti fallback for API 24-25
         val jd = gregorianToJulian(year, month, day)
 
         val l = jd - 1948440 + 10632
@@ -308,7 +309,8 @@ object IslamicCalendarAndPrayerCalculator {
             nextPrayerMillis = tomorrowTimes.fajr.time
         }
 
-        val remainingMillis = (nextPrayerMillis - now).coerceAtLeast(0L)
+        val remainingMillis =
+            (nextPrayerMillis - now).coerceAtLeast(0L)
 
         val remainingMinutes = (
             (remainingMillis + 59_999L) / 60_000L
@@ -317,7 +319,8 @@ object IslamicCalendarAndPrayerCalculator {
         return DailyPrayerSchedule(
             slots = slots,
             nextPrayer = nextPrayer,
-            remainingMinutes = remainingMinutes
+            remainingMinutes = remainingMinutes,
+            remainingMillis = remainingMillis
         )
     }
 
@@ -336,10 +339,8 @@ object IslamicCalendarAndPrayerCalculator {
 
         val params = CalculationMethod.UMM_AL_QURA.getParameters()
 
-        // Standard Asr calculation.
         params.madhab = Madhab.SHAFI
 
-        // Umm Al-Qura: add 30 minutes to Isha during Ramadan.
         if (isRamadan(year, month, day)) {
             params.adjustments.isha = 30
         }
@@ -413,3 +414,4 @@ object IslamicCalendarAndPrayerCalculator {
         )
     }
 }
+ 
