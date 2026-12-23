@@ -11,6 +11,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.SystemClock
+import android.util.Log
 import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -25,6 +26,8 @@ import com.example.util.IslamicCalendarAndPrayerCalculator
 import java.util.Calendar
 
 object NotificationScheduler {
+
+    private const val TAG = "YaqeenNotifications"
 
     const val CHANNEL_PERSISTENT = "yaqeen_persistent_prayer"
     const val CHANNEL_PRE_PRAYER = "yaqeen_pre_prayer_voice"
@@ -59,6 +62,7 @@ object NotificationScheduler {
                 "Persistent Prayer Status",
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
+                description = "Displays the next prayer and remaining time"
                 setShowBadge(false)
             },
             NotificationChannel(
@@ -100,7 +104,13 @@ object NotificationScheduler {
     ) {
         ensureChannels(context)
 
+        Log.d(
+            TAG,
+            "Sync started. Persistent enabled=${prefs.persistentEnabled}"
+        )
+
         if (!hasNotificationPermission(context)) {
+            Log.e(TAG, "Notification permission is not granted")
             cancelPersistentNotification(context)
             cancelAlarm(context, PERSISTENT_REFRESH_REQUEST_CODE)
             return
@@ -248,107 +258,147 @@ object NotificationScheduler {
         lang: AppLanguage,
         strings: YaqeenStrings
     ) {
-        if (!hasNotificationPermission(context)) return
+        if (!hasNotificationPermission(context)) {
+            Log.e(TAG, "Cannot show persistent notification: no permission")
+            return
+        }
 
         ensureChannels(context)
 
-        val hijri =
-            IslamicCalendarAndPrayerCalculator.getHijriDateFormatted(lang)
-
-        val greg =
-            IslamicCalendarAndPrayerCalculator.getGregorianDateFormatted(lang)
-
-        val day =
-            IslamicCalendarAndPrayerCalculator.getDayName(lang)
-
-        val remainingMillis =
-            schedule.remainingMillis.coerceAtLeast(0L)
-
-        val remainingSeconds = remainingMillis / 1000L
-        val hoursLeft = remainingSeconds / 3600L
-        val minutesLeft = (remainingSeconds % 3600L) / 60L
-
-        val countdown = if (hoursLeft > 0) {
-            "${hoursLeft}h ${minutesLeft}m"
-        } else {
-            "${minutesLeft}m"
-        }
-
-        val title =
-            "$day • ${schedule.nextPrayer.label} (${schedule.nextPrayer.formatted()})"
-
-        val body =
-            "$hijri | $greg • ${strings.timeRemainingLabel}: $countdown"
-
-        val tapIntent = PendingIntent.getActivity(
-            context,
-            0,
-            Intent(context, MainActivity::class.java),
-            PendingIntent.FLAG_UPDATE_CURRENT or
-                PendingIntent.FLAG_IMMUTABLE
-        )
-
-        // ربط ملف التصميم المخصص.
-        val remoteViews = RemoteViews(
-            context.packageName,
-            R.layout.notification_prayer_persistent
-        )
-
-        remoteViews.setTextViewText(
-            R.id.notificationDay,
-            day
-        )
-
-        remoteViews.setTextViewText(
-            R.id.notificationPrayerName,
-            schedule.nextPrayer.label
-        )
-
-        remoteViews.setTextViewText(
-            R.id.notificationPrayerTime,
-            schedule.nextPrayer.formatted(lang)
-        )
-
-        remoteViews.setTextViewText(
-            R.id.notificationDates,
-            "$hijri | $greg"
-        )
-
-        // عداد تنازلي حي بالساعات والدقائق والثواني.
-        val chronometerBase =
-            SystemClock.elapsedRealtime() + remainingMillis
-
-        remoteViews.setChronometer(
-            R.id.notificationCountdown,
-            chronometerBase,
-            null,
-            true
-        )
-
-        val notification = NotificationCompat.Builder(
-            context,
-            CHANNEL_PERSISTENT
-        )
-            .setSmallIcon(R.drawable.ic_tasbih)
-            .setContentTitle(title)
-            .setContentText(body)
-            .setStyle(
-                NotificationCompat.DecoratedCustomViewStyle()
-            )
-            .setCustomBigContentView(remoteViews)
-            .setWhen(System.currentTimeMillis() + remainingMillis)
-            .setShowWhen(false)
-            .setOngoing(true)
-            .setAutoCancel(false)
-            .setOnlyAlertOnce(true)
-            .setContentIntent(tapIntent)
-            .build()
-
         try {
+            val manager =
+                context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+            if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+                Log.e(TAG, "App notifications are disabled")
+                return
+            }
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val channel = manager.getNotificationChannel(CHANNEL_PERSISTENT)
+
+                if (channel == null ||
+                    channel.importance == NotificationManager.IMPORTANCE_NONE
+                ) {
+                    Log.e(TAG, "Persistent notification channel is missing or blocked")
+                    return
+                }
+            }
+
+            val hijri =
+                IslamicCalendarAndPrayerCalculator.getHijriDateFormatted(lang)
+
+            val greg =
+                IslamicCalendarAndPrayerCalculator.getGregorianDateFormatted(lang)
+
+            val day =
+                IslamicCalendarAndPrayerCalculator.getDayName(lang)
+
+            val remainingMillis =
+                schedule.remainingMillis.coerceAtLeast(0L)
+
+            val remainingSeconds = remainingMillis / 1000L
+            val hoursLeft = remainingSeconds / 3600L
+            val minutesLeft = (remainingSeconds % 3600L) / 60L
+
+            val countdown = if (hoursLeft > 0) {
+                "${hoursLeft}h ${minutesLeft}m"
+            } else {
+                "${minutesLeft}m"
+            }
+
+            val title =
+                "$day • ${schedule.nextPrayer.label} (${schedule.nextPrayer.formatted()})"
+
+            val body =
+                "$hijri | $greg • ${strings.timeRemainingLabel}: $countdown"
+
+            val tapIntent = PendingIntent.getActivity(
+                context,
+                0,
+                Intent(context, MainActivity::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or
+                    PendingIntent.FLAG_IMMUTABLE
+            )
+
+            val notification = try {
+                val remoteViews = RemoteViews(
+                    context.packageName,
+                    R.layout.notification_prayer_persistent
+                )
+
+                remoteViews.setTextViewText(
+                    R.id.notificationDay,
+                    day
+                )
+
+                remoteViews.setTextViewText(
+                    R.id.notificationPrayerName,
+                    schedule.nextPrayer.label
+                )
+
+                remoteViews.setTextViewText(
+                    R.id.notificationPrayerTime,
+                    schedule.nextPrayer.formatted(lang)
+                )
+
+                remoteViews.setTextViewText(
+                    R.id.notificationDates,
+                    "$hijri | $greg"
+                )
+
+                val chronometerBase =
+                    SystemClock.elapsedRealtime() + remainingMillis
+
+                remoteViews.setChronometer(
+                    R.id.notificationCountdown,
+                    chronometerBase,
+                    null,
+                    true
+                )
+
+                NotificationCompat.Builder(context, CHANNEL_PERSISTENT)
+                    .setSmallIcon(R.drawable.ic_tasbih)
+                    .setContentTitle(title)
+                    .setContentText(body)
+                    .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+                    .setCustomContentView(remoteViews)
+                    .setCustomBigContentView(remoteViews)
+                    .setWhen(System.currentTimeMillis() + remainingMillis)
+                    .setShowWhen(false)
+                    .setOngoing(true)
+                    .setAutoCancel(false)
+                    .setOnlyAlertOnce(true)
+                    .setContentIntent(tapIntent)
+                    .build()
+
+            } catch (e: Exception) {
+                Log.e(TAG, "Custom notification layout failed; using fallback", e)
+
+                NotificationCompat.Builder(context, CHANNEL_PERSISTENT)
+                    .setSmallIcon(R.drawable.ic_tasbih)
+                    .setContentTitle(title)
+                    .setContentText(body)
+                    .setStyle(
+                        NotificationCompat.BigTextStyle().bigText(body)
+                    )
+                    .setOngoing(true)
+                    .setAutoCancel(false)
+                    .setOnlyAlertOnce(true)
+                    .setContentIntent(tapIntent)
+                    .build()
+            }
+
             NotificationManagerCompat
                 .from(context)
                 .notify(PERSISTENT_NOTIF_ID, notification)
-        } catch (_: SecurityException) {
+
+            Log.d(TAG, "Persistent notification posted successfully")
+
+        } catch (e: SecurityException) {
+            Log.e(TAG, "Security exception while posting persistent notification", e)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to post persistent notification", e)
         }
     }
 
@@ -356,6 +406,8 @@ object NotificationScheduler {
         NotificationManagerCompat
             .from(context)
             .cancel(PERSISTENT_NOTIF_ID)
+
+        Log.d(TAG, "Persistent notification cancelled")
     }
 
     fun showAlertNotification(
@@ -395,7 +447,8 @@ object NotificationScheduler {
             NotificationManagerCompat
                 .from(context)
                 .notify(notifId, notification)
-        } catch (_: SecurityException) {
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to show alert notification", e)
         }
     }
 
