@@ -1,16 +1,17 @@
 package com.example.ui.screens
 
+import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
+import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.widget.ImageView
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -20,102 +21,114 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.Locale
+import java.io.File
 
 private data class MushafPdfFile(
     val name: String,
-    val uri: Uri,
+    val file: File,
     val pageNumber: Int
 )
+
+private data class PdfPageState(
+    val bitmap: Bitmap? = null,
+    val error: String? = null
+)
+
+private const val MUSHAF_FOLDER = "yaqeen_mushaf_pages"
+private const val MUSHAF_PREFIX = "Hafs39__DM.ai__"
 
 @Composable
 fun MushafImportFeature() {
     val context = LocalContext.current
-    val preferences = remember {
-        context.getSharedPreferences("yaqeen_mushaf", 0)
-    }
+    val scope = rememberCoroutineScope()
 
-    var folderUri by remember {
-        mutableStateOf(
-            preferences.getString("folder_uri", null)?.let(Uri::parse)
-        )
-    }
     var files by remember { mutableStateOf<List<MushafPdfFile>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
+    var progress by remember { mutableIntStateOf(0) }
+    var total by remember { mutableIntStateOf(604) }
     var error by remember { mutableStateOf<String?>(null) }
     var showReader by remember { mutableStateOf(false) }
     var selectedIndex by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(Unit) {
+        files = loadLocalMushaf(context)
+    }
 
     val folderPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree()
     ) { uri ->
         if (uri != null) {
-            try {
-                context.contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
-                folderUri = uri
-                preferences.edit()
-                    .putString("folder_uri", uri.toString())
-                    .apply()
+            scope.launch {
+                loading = true
                 error = null
-            } catch (e: Exception) {
-                error = "تعذر حفظ إذن الوصول إلى المجلد."
+                progress = 0
+
+                try {
+                    context.contentResolver.takePersistableUriPermission(
+                        uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    )
+
+                    val imported = withContext(Dispatchers.IO) {
+                        importMushafFiles(context, uri) { current, count ->
+                            progress = current
+                            total = count
+                        }
+                    }
+
+                    files = imported
+
+                    if (imported.isEmpty()) {
+                        error = "لم نعثر على ملفات PDF الخاصة بالمصحف."
+                    } else if (imported.size != 604) {
+                        error = "تم استيراد ${imported.size} ملفًا من أصل 604."
+                    }
+                } catch (e: Exception) {
+                    error = "تعذر استيراد المصحف: ${e.message ?: "خطأ غير معروف"}"
+                } finally {
+                    loading = false
+                }
             }
         }
-    }
-
-    LaunchedEffect(folderUri) {
-        val uri = folderUri ?: return@LaunchedEffect
-        loading = true
-        error = null
-
-        val result = withContext(Dispatchers.IO) {
-            runCatching { findMushafFiles(context, uri) }
-        }
-
-        result.onSuccess {
-            files = it
-            if (it.isEmpty()) {
-                error = "لم نعثر على ملفات صفحات المصحف في هذا المجلد."
-            }
-        }.onFailure {
-            files = emptyList()
-            error = "تعذر قراءة المجلد. اختره مرة أخرى."
-        }
-
-        loading = false
     }
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
             text = "مصحف المدينة المنورة",
-            style = MaterialTheme.typography.titleMedium
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface
         )
 
         Text(
-            text = "استيراد صفحات المصحف الأصلية من الهاتف.",
-            style = MaterialTheme.typography.bodySmall
+            text = "مصحف رواية حفص بالصفحات الأصلية.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        Button(
-            onClick = { folderPicker.launch(folderUri) },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(if (folderUri == null) "اختيار مجلد المصحف" else "تغيير مجلد المصحف")
-        }
-
         if (loading) {
-            CircularProgressIndicator()
+            LinearProgressIndicator(
+                progress = {
+                    if (total > 0) progress.toFloat() / total else 0f
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Text(
+                text = "جارٍ نسخ صفحات المصحف: $progress من $total",
+                style = MaterialTheme.typography.bodySmall
+            )
         }
 
-        if (files.isNotEmpty()) {
-            Text("تم العثور على ${files.size} ملفًا من صفحات المصحف.")
+        if (files.isNotEmpty() && !loading) {
+            Text(
+                text = "عدد الصفحات المستوردة: ${files.size} من 604",
+                style = MaterialTheme.typography.bodyMedium
+            )
 
             Button(
                 onClick = {
@@ -126,12 +139,27 @@ fun MushafImportFeature() {
             ) {
                 Text("فتح المصحف")
             }
+
+            OutlinedButton(
+                onClick = { folderPicker.launch(null) },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("استيراد مجلد آخر")
+            }
+        } else if (!loading) {
+            Button(
+                onClick = { folderPicker.launch(null) },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("استيراد صفحات المصحف")
+            }
         }
 
         error?.let {
             Text(
                 text = it,
-                color = MaterialTheme.colorScheme.error
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall
             )
         }
     }
@@ -139,7 +167,7 @@ fun MushafImportFeature() {
     if (showReader && files.isNotEmpty()) {
         Dialog(onDismissRequest = { showReader = false }) {
             Surface(
-                shape = MaterialTheme.shapes.large,
+                shape = RoundedCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -150,11 +178,11 @@ fun MushafImportFeature() {
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "صفحة ${selectedIndex + 1} من ${files.size}",
+                        text = "صفحة ${files[selectedIndex].pageNumber} من 604",
                         style = MaterialTheme.typography.titleMedium
                     )
 
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(12.dp))
 
                     MushafPdfPage(
                         file = files[selectedIndex],
@@ -163,7 +191,7 @@ fun MushafImportFeature() {
                             .height(460.dp)
                     )
 
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(12.dp))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -185,7 +213,7 @@ fun MushafImportFeature() {
                     }
 
                     TextButton(onClick = { showReader = false }) {
-                        Text("إغلاق")
+                        Text("إغلاق المصحف")
                     }
                 }
             }
@@ -193,16 +221,46 @@ fun MushafImportFeature() {
     }
 }
 
-private suspend fun findMushafFiles(
-    context: android.content.Context,
-    treeUri: Uri
+private fun loadLocalMushaf(
+    context: Context
+): List<MushafPdfFile> {
+    val folder = File(context.filesDir, MUSHAF_FOLDER)
+
+    return folder.listFiles()
+        ?.filter {
+            it.isFile &&
+                it.name.startsWith(MUSHAF_PREFIX) &&
+                it.name.endsWith(".pdf", ignoreCase = true)
+        }
+        ?.mapNotNull { file ->
+            val number = file.name
+                .removeSuffix(".pdf")
+                .substringAfterLast("__")
+                .toIntOrNull()
+
+            if (number == null) null
+            else MushafPdfFile(file.name, file, number)
+        }
+        ?.sortedBy { it.pageNumber }
+        ?: emptyList()
+}
+
+private suspend fun importMushafFiles(
+    context: Context,
+    treeUri: Uri,
+    onProgress: (Int, Int) -> Unit
 ): List<MushafPdfFile> {
     val resolver = context.contentResolver
-    val treeId = DocumentsContract.getTreeDocumentId(treeUri)
-    val childrenUri =
-        DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, treeId)
 
-    val result = mutableListOf<MushafPdfFile>()
+    val treeId = DocumentsContract.getTreeDocumentId(treeUri)
+
+    val childrenUri =
+        DocumentsContract.buildChildDocumentsUriUsingTree(
+            treeUri,
+            treeId
+        )
+
+    val sourceFiles = mutableListOf<Pair<String, Uri>>()
 
     resolver.query(
         childrenUri,
@@ -215,12 +273,15 @@ private suspend fun findMushafFiles(
         null,
         null
     )?.use { cursor ->
+
         val idColumn = cursor.getColumnIndexOrThrow(
             DocumentsContract.Document.COLUMN_DOCUMENT_ID
         )
+
         val nameColumn = cursor.getColumnIndexOrThrow(
             DocumentsContract.Document.COLUMN_DISPLAY_NAME
         )
+
         val mimeColumn = cursor.getColumnIndexOrThrow(
             DocumentsContract.Document.COLUMN_MIME_TYPE
         )
@@ -229,30 +290,78 @@ private suspend fun findMushafFiles(
             val name = cursor.getString(nameColumn) ?: continue
             val mime = cursor.getString(mimeColumn)
 
+            if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
+                continue
+            }
+
             if (
-                !name.startsWith("Hafs39__DM.ai__") ||
-                mime == DocumentsContract.Document.MIME_TYPE_DIR
+                !name.startsWith(MUSHAF_PREFIX) ||
+                !name.endsWith(".pdf", ignoreCase = true)
             ) continue
 
             val number = name
+                .removeSuffix(".pdf")
                 .substringAfterLast("__")
-                .filter { it.isDigit() }
                 .toIntOrNull() ?: continue
 
+            if (number !in 1..604) continue
+
             val documentId = cursor.getString(idColumn)
+
             val documentUri =
                 DocumentsContract.buildDocumentUriUsingTree(
                     treeUri,
                     documentId
                 )
 
-            result.add(
-                MushafPdfFile(name, documentUri, number)
-            )
+            sourceFiles.add(name to documentUri)
         }
     }
 
-    return result.sortedBy { it.pageNumber }
+    val sortedFiles = sourceFiles
+        .distinctBy { it.first }
+        .sortedBy { entry ->
+            entry.first
+                .removeSuffix(".pdf")
+                .substringAfterLast("__")
+                .toInt()
+        }
+
+    val destination = File(context.filesDir, MUSHAF_FOLDER)
+
+    if (!destination.exists()) {
+        destination.mkdirs()
+    }
+
+    val imported = mutableListOf<MushafPdfFile>()
+
+    sortedFiles.forEachIndexed { index, entry ->
+        val (name, uri) = entry
+
+        val target = File(destination, name)
+
+        val input = resolver.openInputStream(uri)
+            ?: throw IllegalStateException("تعذر فتح الملف $name")
+
+        input.use { source ->
+            target.outputStream().use { output ->
+                source.copyTo(output)
+            }
+        }
+
+        val number = name
+            .removeSuffix(".pdf")
+            .substringAfterLast("__")
+            .toInt()
+
+        imported.add(
+            MushafPdfFile(name, target, number)
+        )
+
+        onProgress(index + 1, sortedFiles.size)
+    }
+
+    return imported.sortedBy { it.pageNumber }
 }
 
 @Composable
@@ -260,61 +369,84 @@ private fun MushafPdfPage(
     file: MushafPdfFile,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
-
-    val bitmap by produceState<Bitmap?>(
-        initialValue = null,
-        key1 = file.uri
+    val pageState by produceState(
+        initialValue = PdfPageState(),
+        key1 = file.file.absolutePath
     ) {
         value = withContext(Dispatchers.IO) {
-            runCatching {
-                val descriptor = context.contentResolver
-                    .openFileDescriptor(file.uri, "r")
-                    ?: error("تعذر فتح الملف")
+            try {
+                val descriptor = ParcelFileDescriptor.open(
+                    file.file,
+                    ParcelFileDescriptor.MODE_READ_ONLY
+                )
 
                 descriptor.use { pfd ->
                     PdfRenderer(pfd).use { renderer ->
                         check(renderer.pageCount > 0) {
-                            "ملف PDF لا يحتوي على صفحات"
+                            "ملف PDF لا يحتوي على صفحات."
                         }
 
                         renderer.openPage(0).use { page ->
-                            val image = Bitmap.createBitmap(
+                            val bitmap = Bitmap.createBitmap(
                                 page.width * 2,
                                 page.height * 2,
                                 Bitmap.Config.ARGB_8888
                             )
+
                             page.render(
-                                image,
+                                bitmap,
                                 null,
                                 null,
                                 PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY
                             )
-                            image
+
+                            PdfPageState(bitmap = bitmap)
                         }
                     }
                 }
-            }.getOrNull()
+            } catch (e: Exception) {
+                PdfPageState(
+                    error = e.message ?: "تعذر عرض الصفحة."
+                )
+            }
         }
     }
 
-    if (bitmap != null) {
-        AndroidView(
-            modifier = modifier,
-            factory = { viewContext ->
-                ImageView(viewContext).apply {
-                    scaleType = ImageView.ScaleType.FIT_CENTER
-                    adjustViewBounds = true
+    when {
+        pageState.bitmap != null -> {
+            AndroidView(
+                modifier = modifier,
+                factory = { viewContext ->
+                    ImageView(viewContext).apply {
+                        scaleType = ImageView.ScaleType.FIT_CENTER
+                        adjustViewBounds = true
+                    }
+                },
+                update = {
+                    it.setImageBitmap(pageState.bitmap)
                 }
-            },
-            update = { it.setImageBitmap(bitmap) }
-        )
-    } else {
-        Box(
-            modifier = modifier,
-            contentAlignment = Alignment.Center
-        ) {
-            CircularProgressIndicator()
+            )
+        }
+
+        pageState.error != null -> {
+            Box(
+                modifier = modifier,
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = pageState.error,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        }
+
+        else -> {
+            Box(
+                modifier = modifier,
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
+            }
         }
     }
 }
