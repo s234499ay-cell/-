@@ -22,7 +22,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -32,7 +31,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,7 +53,6 @@ import com.example.data.QuranMetadata
 import com.example.data.QuranMetadataRepository
 import com.example.localization.LocalAppLanguage
 import com.example.localization.LocalAppStrings
-import com.example.model.AppLanguage
 import com.example.model.QuranCatalogItem
 import com.example.ui.components.YaqeenSectionCard
 import com.example.ui.theme.AmiriFontFamily
@@ -83,7 +80,6 @@ fun QuranScreen(
 ) {
     val context = LocalContext.current
     val strings = LocalAppStrings.current
-    val lang = LocalAppLanguage.current
     val colors = LocalYaqeenColors.current
 
     var searchQuery by remember { mutableStateOf("") }
@@ -239,6 +235,11 @@ fun QuranScreen(
                         }
                     }
 
+                    // استيراد صفحات المصحف الأصلية من الهاتف
+                    item {
+                        MushafImportFeature()
+                    }
+
                     item {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -280,7 +281,7 @@ fun QuranScreen(
                                 },
                                 leadingIcon = {
                                     Icon(
-                                        Icons.Rounded.Search,
+                                        androidx.compose.material.icons.Icons.Rounded.Search,
                                         contentDescription = null
                                     )
                                 },
@@ -487,7 +488,6 @@ private fun SurahListItem(
     onClick: () -> Unit
 ) {
     val strings = LocalAppStrings.current
-    val lang = LocalAppLanguage.current
     val colors = LocalYaqeenColors.current
 
     YaqeenSectionCard(
