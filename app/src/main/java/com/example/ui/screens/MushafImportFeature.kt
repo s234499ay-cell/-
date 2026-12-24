@@ -155,9 +155,9 @@ fun MushafImportFeature() {
             }
         }
 
-        error?.let {
+        error?.let { message ->
             Text(
-                text = it,
+                text = message,
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall
             )
@@ -251,7 +251,6 @@ private suspend fun importMushafFiles(
     onProgress: (Int, Int) -> Unit
 ): List<MushafPdfFile> {
     val resolver = context.contentResolver
-
     val treeId = DocumentsContract.getTreeDocumentId(treeUri)
 
     val childrenUri =
@@ -290,9 +289,7 @@ private suspend fun importMushafFiles(
             val name = cursor.getString(nameColumn) ?: continue
             val mime = cursor.getString(mimeColumn)
 
-            if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
-                continue
-            }
+            if (mime == DocumentsContract.Document.MIME_TYPE_DIR) continue
 
             if (
                 !name.startsWith(MUSHAF_PREFIX) ||
@@ -329,15 +326,14 @@ private suspend fun importMushafFiles(
 
     val destination = File(context.filesDir, MUSHAF_FOLDER)
 
-    if (!destination.exists()) {
-        destination.mkdirs()
+    if (!destination.exists() && !destination.mkdirs()) {
+        throw IllegalStateException("تعذر إنشاء مجلد المصحف.")
     }
 
     val imported = mutableListOf<MushafPdfFile>()
 
     sortedFiles.forEachIndexed { index, entry ->
         val (name, uri) = entry
-
         val target = File(destination, name)
 
         val input = resolver.openInputStream(uri)
@@ -354,10 +350,7 @@ private suspend fun importMushafFiles(
             .substringAfterLast("__")
             .toInt()
 
-        imported.add(
-            MushafPdfFile(name, target, number)
-        )
-
+        imported.add(MushafPdfFile(name, target, number))
         onProgress(index + 1, sortedFiles.size)
     }
 
@@ -434,7 +427,7 @@ private fun MushafPdfPage(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = pageState.error,
+                    text = pageState.error.orEmpty(),
                     color = MaterialTheme.colorScheme.error
                 )
             }
