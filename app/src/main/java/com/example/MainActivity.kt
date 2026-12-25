@@ -15,6 +15,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,15 +25,18 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AdminPanelSettings
-import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.DarkMode
-import androidx.compose.material.icons.rounded.LightMode
-import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Mosque
+import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -40,7 +45,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -53,11 +57,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
@@ -316,19 +318,13 @@ private fun YaqeenSplashScreen(
         Color(0xFF263044)
     }
 
-    val secondaryColor = if (isDarkMode) {
-        Color(0xFFDDD2C0)
-    } else {
-        Color(0xFF46516B)
-    }
-
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(backgroundColor),
         contentAlignment = Alignment.Center
     ) {
-        androidx.compose.foundation.layout.Column(
+        Column(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Image(
@@ -341,9 +337,7 @@ private fun YaqeenSplashScreen(
                     .offset(y = logoOffset.value.dp)
             )
 
-            androidx.compose.foundation.layout.Spacer(
-                modifier = Modifier.height(20.dp)
-            )
+            Spacer(modifier = Modifier.height(20.dp))
 
             Text(
                 text = "يقين",
@@ -361,9 +355,7 @@ private fun YaqeenSplashScreen(
                 textAlign = TextAlign.Center
             )
 
-            androidx.compose.foundation.layout.Spacer(
-                modifier = Modifier.height(14.dp)
-            )
+            Spacer(modifier = Modifier.height(14.dp))
 
             Text(
                 text = "نور يهدي به الله يومك",
@@ -451,29 +443,6 @@ private fun YaqeenMainShell(
         }
     }
 
-    fun toggleTheme() {
-        val nextMode = if (themeMode == ThemeMode.DARK) {
-            ThemeMode.LIGHT
-        } else {
-            ThemeMode.DARK
-        }
-
-        vm.setThemeMode(nextMode)
-    }
-
-    val sectionTitle = when (currentSection) {
-        AppSection.HOME -> strings.navHome
-        AppSection.QURAN -> strings.navQuran
-        AppSection.ADHKAR -> strings.navAdhkar
-        AppSection.PRAYER_RULINGS -> strings.navPrayerRulings
-        AppSection.QIBLA -> strings.navQibla
-        AppSection.SETTINGS -> strings.navSettings
-        AppSection.PROFILE -> strings.navProfile
-        AppSection.EDIT_PROFILE -> strings.navEditProfile
-        AppSection.ABOUT -> strings.navAbout
-        AppSection.OWNER_STUDIO -> strings.navOwnerStudio
-    }
-
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
@@ -483,35 +452,26 @@ private fun YaqeenMainShell(
                 hostState = snackbarHostState
             )
         },
-        topBar = {
-            YaqeenAppTopBar(
-                title = sectionTitle,
-                isHome = currentSection == AppSection.HOME,
-                isSettings = currentSection == AppSection.SETTINGS,
-                isOwner = isOwner,
-                isOwnerStudio = currentSection == AppSection.OWNER_STUDIO,
-                isDarkMode = themeMode == ThemeMode.DARK,
-                onBack = {
-                    if (!navController.popBackStack()) {
-                        navigateHome()
-                    }
-                },
-                onOpenSettings = {
-                    navigateToSection(AppSection.SETTINGS)
-                },
-                onToggleTheme = ::toggleTheme,
-                onOpenOwnerStudio = {
-                    navigateToSection(AppSection.OWNER_STUDIO)
-                }
+        bottomBar = {
+            YaqeenBottomBar(
+                currentSection = currentSection,
+                onNavigate = ::navigateToSection
             )
         }
     ) { innerPadding ->
+
+        val screenInsets = if (currentSection == AppSection.HOME) {
+            Modifier
+        } else {
+            Modifier.statusBarsPadding()
+        }
 
         NavHost(
             navController = navController,
             startDestination = AppSection.HOME.route,
             modifier = Modifier
                 .fillMaxSize()
+                .then(screenInsets)
                 .padding(innerPadding),
             enterTransition = {
                 if (reduceMotion) {
@@ -672,103 +632,85 @@ private fun YaqeenMainShell(
 }
 
 @Composable
-private fun YaqeenAppTopBar(
-    title: String,
-    isHome: Boolean,
-    isSettings: Boolean,
-    isOwner: Boolean,
-    isOwnerStudio: Boolean,
-    isDarkMode: Boolean,
-    onBack: () -> Unit,
-    onOpenSettings: () -> Unit,
-    onToggleTheme: () -> Unit,
-    onOpenOwnerStudio: () -> Unit
+private fun YaqeenBottomBar(
+    currentSection: AppSection,
+    onNavigate: (AppSection) -> Unit
 ) {
+    val strings = LocalAppStrings.current
+    val yaqeenGold = Color(0xFFB49A78)
+
+    val items = listOf(
+        BottomNavigationItem(
+            section = AppSection.HOME,
+            label = strings.navHome,
+            icon = Icons.Rounded.Home
+        ),
+        BottomNavigationItem(
+            section = AppSection.QURAN,
+            label = strings.navQuran,
+            icon = Icons.AutoMirrored.Rounded.MenuBook
+        ),
+        BottomNavigationItem(
+            section = AppSection.ADHKAR,
+            label = strings.navAdhkar,
+            icon = Icons.Rounded.WbSunny
+        ),
+        BottomNavigationItem(
+            section = AppSection.PRAYER_RULINGS,
+            label = strings.navPrayerRulings,
+            icon = Icons.Rounded.Mosque
+        ),
+        BottomNavigationItem(
+            section = AppSection.QIBLA,
+            label = strings.navQibla,
+            icon = Icons.Rounded.Explore
+        )
+    )
+
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .statusBarsPadding(),
         color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 2.dp
+        shadowElevation = 8.dp
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(64.dp)
-                .padding(horizontal = 8.dp)
+        NavigationBar(
+            containerColor = MaterialTheme.colorScheme.surface,
+            tonalElevation = 0.dp,
+            windowInsets = NavigationBarDefaults.windowInsets
         ) {
-            Text(
-                text = title,
-                modifier = Modifier.align(Alignment.Center),
-                color = MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            if (!isHome) {
-                IconButton(
-                    onClick = onBack,
-                    modifier = Modifier.align(Alignment.CenterStart)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.ArrowBack,
-                        contentDescription = "رجوع",
-                        tint = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-            }
-
-            androidx.compose.foundation.layout.Row(
-                modifier = Modifier.align(Alignment.CenterEnd),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (!isSettings) {
-                    IconButton(
-                        onClick = onOpenSettings,
-                        modifier = Modifier.testTag("topbar_settings")
-                    ) {
+            items.forEach { item ->
+                NavigationBarItem(
+                    selected = currentSection == item.section,
+                    onClick = {
+                        onNavigate(item.section)
+                    },
+                    icon = {
                         Icon(
-                            imageVector = Icons.Rounded.Settings,
-                            contentDescription = "الإعدادات",
-                            tint = MaterialTheme.colorScheme.onSurface
+                            imageVector = item.icon,
+                            contentDescription = item.label
                         )
-                    }
-                }
-
-                IconButton(
-                    onClick = onToggleTheme,
-                    modifier = Modifier.testTag("topbar_theme_toggle")
-                ) {
-                    Icon(
-                        imageVector = if (isDarkMode) {
-                            Icons.Rounded.LightMode
-                        } else {
-                            Icons.Rounded.DarkMode
-                        },
-                        contentDescription = if (isDarkMode) {
-                            "تفعيل الوضع الفاتح"
-                        } else {
-                            "تفعيل الوضع الداكن"
-                        },
-                        tint = MaterialTheme.colorScheme.primary
+                    },
+                    label = {
+                        Text(
+                            text = item.label,
+                            maxLines = 1,
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    },
+                    alwaysShowLabel = true,
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = yaqeenGold,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        indicatorColor = yaqeenGold.copy(alpha = 0.14f),
+                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                }
-
-                if (isOwner && !isOwnerStudio) {
-                    IconButton(
-                        onClick = onOpenOwnerStudio,
-                        modifier = Modifier.testTag("topbar_owner_studio")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.AdminPanelSettings,
-                            contentDescription = "استوديو المالك",
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
+                )
             }
         }
     }
 }
+
+private data class BottomNavigationItem(
+    val section: AppSection,
+    val label: String,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector
+)
