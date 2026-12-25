@@ -59,11 +59,9 @@ import com.example.R
 import com.example.localization.LocalAppLanguage
 import com.example.localization.LocalAppStrings
 import com.example.model.AppLanguage
-import com.example.model.BreadcrumbNode
 import com.example.model.DhikrCategory
 import com.example.model.DhikrItem
 import com.example.model.DhikrSubcategory
-import com.example.ui.components.YaqeenBreadcrumbs
 import com.example.ui.components.YaqeenSectionCard
 import com.example.ui.components.YaqeenSwitchRow
 import com.example.ui.theme.AmiriFontFamily
@@ -112,54 +110,12 @@ fun AdhkarScreen(
         BackHandler { selectedCategoryId = null }
     }
 
-    val breadcrumbs = buildList {
-        add(
-            BreadcrumbNode(
-                id = "adhkar_root",
-                label = strings.navAdhkar,
-                onClick = if (selectedCategory != null) {
-                    {
-                        selectedSubcategoryId = null
-                        selectedCategoryId = null
-                    }
-                } else null
-            )
-        )
-        if (selectedCategory != null) {
-            add(
-                BreadcrumbNode(
-                    id = selectedCategory.id,
-                    label = selectedCategory.localizedTitle(lang),
-                    onClick = if (selectedSubcategory != null) {
-                        { selectedSubcategoryId = null }
-                    } else null
-                )
-            )
-        }
-        if (selectedSubcategory != null) {
-            add(
-                BreadcrumbNode(
-                    id = selectedSubcategory.id,
-                    label = selectedSubcategory.localizedTitle(lang),
-                    onClick = null
-                )
-            )
-        }
-    }
-
     Column(
         modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        YaqeenBreadcrumbs(
-            nodes = breadcrumbs,
-            onHomeClick = onNavigateHome,
-            modifier = Modifier.widthIn(max = 680.dp)
-        )
-
         when {
             selectedCategory == null -> {
-                // Level 1: Main Adhkar Categories
                 LazyColumn(
                     modifier = Modifier
                         .widthIn(max = 680.dp)
@@ -209,16 +165,23 @@ fun AdhkarScreen(
                                         )
                                     }
                                 }
+
                                 Spacer(Modifier.width(12.dp))
+
                                 Text(
                                     text = cat.localizedTitle(lang),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier.weight(1f)
                                 )
+
                                 if (isOwner) {
                                     IconButton(onClick = { showCategoryDialog = cat }) {
-                                        Icon(Icons.Rounded.Edit, contentDescription = strings.editAction, modifier = Modifier.size(18.dp))
+                                        Icon(
+                                            Icons.Rounded.Edit,
+                                            contentDescription = strings.editAction,
+                                            modifier = Modifier.size(18.dp)
+                                        )
                                     }
                                     IconButton(onClick = { onDeleteCategory(cat.id) }) {
                                         Icon(
@@ -236,8 +199,10 @@ fun AdhkarScreen(
             }
 
             selectedSubcategory == null -> {
-                // Level 2: Subcategories inside Main Category
-                val subList = subcategories.filter { it.categoryId == selectedCategory.id && (it.visible || isOwner) }
+                val subList = subcategories.filter {
+                    it.categoryId == selectedCategory.id && (it.visible || isOwner)
+                }
+
                 LazyColumn(
                     modifier = Modifier
                         .widthIn(max = 680.dp)
@@ -261,6 +226,7 @@ fun AdhkarScreen(
                             }
                         }
                     }
+
                     if (subList.isEmpty()) {
                         item {
                             Text(
@@ -271,6 +237,7 @@ fun AdhkarScreen(
                             )
                         }
                     }
+
                     items(subList, key = { it.id }) { sub ->
                         YaqeenSectionCard(
                             onClick = { selectedSubcategoryId = sub.id },
@@ -288,9 +255,14 @@ fun AdhkarScreen(
                                     fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.weight(1f)
                                 )
+
                                 if (isOwner) {
                                     IconButton(onClick = { showSubcategoryDialog = sub }) {
-                                        Icon(Icons.Rounded.Edit, contentDescription = strings.editAction, modifier = Modifier.size(18.dp))
+                                        Icon(
+                                            Icons.Rounded.Edit,
+                                            contentDescription = strings.editAction,
+                                            modifier = Modifier.size(18.dp)
+                                        )
                                     }
                                     IconButton(onClick = { onDeleteSubcategory(sub.id) }) {
                                         Icon(
@@ -308,8 +280,8 @@ fun AdhkarScreen(
             }
 
             else -> {
-                // Level 3: Dhikr Items + Interactive Counter (§11)
                 val dhikrList = items.filter { it.subcategoryId == selectedSubcategory.id }
+
                 LazyColumn(
                     modifier = Modifier
                         .widthIn(max = 680.dp)
@@ -333,6 +305,7 @@ fun AdhkarScreen(
                             }
                         }
                     }
+
                     if (dhikrList.isEmpty()) {
                         item {
                             Text(
@@ -343,6 +316,7 @@ fun AdhkarScreen(
                             )
                         }
                     }
+
                     items(dhikrList, key = { it.id }) { dhikr ->
                         val currentCount = counts[dhikr.id] ?: 0
                         val target = dhikr.targetCount.toInt().coerceAtLeast(1)
@@ -367,10 +341,15 @@ fun AdhkarScreen(
                                         color = MaterialTheme.colorScheme.onSurface,
                                         modifier = Modifier.weight(1f)
                                     )
+
                                     if (isOwner) {
                                         Row {
                                             IconButton(onClick = { showDhikrDialog = dhikr }) {
-                                                Icon(Icons.Rounded.Edit, contentDescription = strings.editAction, modifier = Modifier.size(18.dp))
+                                                Icon(
+                                                    Icons.Rounded.Edit,
+                                                    contentDescription = strings.editAction,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
                                             }
                                             IconButton(onClick = { onDeleteDhikr(dhikr.id) }) {
                                                 Icon(
@@ -409,15 +388,20 @@ fun AdhkarScreen(
                                         color = yaqeenColors.border,
                                         modifier = Modifier.padding(vertical = 12.dp)
                                     )
+
                                     LinearProgressIndicator(
-                                        progress = { (currentCount.toFloat() / target.toFloat()).coerceIn(0f, 1f) },
+                                        progress = {
+                                            (currentCount.toFloat() / target.toFloat()).coerceIn(0f, 1f)
+                                        },
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .height(6.dp),
                                         color = if (isDone) yaqeenColors.gold else MaterialTheme.colorScheme.primary,
                                         trackColor = MaterialTheme.colorScheme.surfaceVariant
                                     )
+
                                     Spacer(Modifier.height(10.dp))
+
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         verticalAlignment = Alignment.CenterVertically,
@@ -430,7 +414,11 @@ fun AdhkarScreen(
                                             },
                                             shape = RoundedCornerShape(12.dp),
                                             colors = ButtonDefaults.buttonColors(
-                                                containerColor = if (isDone) yaqeenColors.gold else MaterialTheme.colorScheme.primary
+                                                containerColor = if (isDone) {
+                                                    yaqeenColors.gold
+                                                } else {
+                                                    MaterialTheme.colorScheme.primary
+                                                }
                                             ),
                                             modifier = Modifier
                                                 .weight(1f)
@@ -438,13 +426,18 @@ fun AdhkarScreen(
                                                 .testTag("dhikr_count_btn_${dhikr.id}")
                                         ) {
                                             if (isDone) {
-                                                Icon(Icons.Rounded.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
+                                                Icon(
+                                                    Icons.Rounded.CheckCircle,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
                                                 Spacer(Modifier.width(6.dp))
                                                 Text("${strings.completedLabel} ($currentCount / $target)")
                                             } else {
                                                 Text("${strings.tapToCount}  •  $currentCount / $target")
                                             }
                                         }
+
                                         OutlinedButton(
                                             onClick = { onResetCount(dhikr) },
                                             shape = RoundedCornerShape(12.dp),
@@ -453,7 +446,11 @@ fun AdhkarScreen(
                                                 .height(48.dp)
                                                 .testTag("dhikr_reset_btn_${dhikr.id}")
                                         ) {
-                                            Icon(Icons.Rounded.Refresh, contentDescription = strings.resetCounter, modifier = Modifier.size(18.dp))
+                                            Icon(
+                                                Icons.Rounded.Refresh,
+                                                contentDescription = strings.resetCounter,
+                                                modifier = Modifier.size(18.dp)
+                                            )
                                             Spacer(Modifier.width(4.dp))
                                             Text(strings.resetCounter)
                                         }
@@ -469,75 +466,173 @@ fun AdhkarScreen(
 
     // Category Dialog (Owner)
     val catTarget = showCategoryDialog ?: if (creatingCategory) DhikrCategory() else null
+
     if (catTarget != null) {
         var titleAr by remember(catTarget) { mutableStateOf(catTarget.titleAr) }
         var titleEn by remember(catTarget) { mutableStateOf(catTarget.titleEn) }
+
         AlertDialog(
-            onDismissRequest = { showCategoryDialog = null; creatingCategory = false },
+            onDismissRequest = {
+                showCategoryDialog = null
+                creatingCategory = false
+            },
             title = { Text(strings.addCategory) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = titleAr, onValueChange = { titleAr = it }, label = { Text(strings.titleArLabel) }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = titleEn, onValueChange = { titleEn = it }, label = { Text(strings.titleEnLabel) }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(
+                        value = titleAr,
+                        onValueChange = { titleAr = it },
+                        label = { Text(strings.titleArLabel) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = titleEn,
+                        onValueChange = { titleEn = it },
+                        label = { Text(strings.titleEnLabel) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             },
             confirmButton = {
                 Button(
                     enabled = titleAr.isNotBlank(),
                     onClick = {
-                        onSaveCategory(catTarget.copy(titleAr = titleAr, titleEn = titleEn, sortOrder = if (catTarget.id.isBlank()) (categories.size + 1).toLong() else catTarget.sortOrder))
-                        showCategoryDialog = null; creatingCategory = false
+                        onSaveCategory(
+                            catTarget.copy(
+                                titleAr = titleAr,
+                                titleEn = titleEn,
+                                sortOrder = if (catTarget.id.isBlank()) {
+                                    (categories.size + 1).toLong()
+                                } else {
+                                    catTarget.sortOrder
+                                }
+                            )
+                        )
+                        showCategoryDialog = null
+                        creatingCategory = false
                     }
-                ) { Text(strings.saveChanges) }
+                ) {
+                    Text(strings.saveChanges)
+                }
             },
-            dismissButton = { TextButton(onClick = { showCategoryDialog = null; creatingCategory = false }) { Text(strings.cancelAction) } }
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showCategoryDialog = null
+                        creatingCategory = false
+                    }
+                ) {
+                    Text(strings.cancelAction)
+                }
+            }
         )
     }
 
     // Subcategory Dialog (Owner)
-    val subTarget = showSubcategoryDialog ?: if (creatingSubcategory && selectedCategory != null) {
+    val subTarget = showSubcategoryDialog ?: if (
+        creatingSubcategory && selectedCategory != null
+    ) {
         DhikrSubcategory(categoryId = selectedCategory.id)
-    } else null
+    } else {
+        null
+    }
+
     if (subTarget != null) {
         var titleAr by remember(subTarget) { mutableStateOf(subTarget.titleAr) }
         var titleEn by remember(subTarget) { mutableStateOf(subTarget.titleEn) }
+
         AlertDialog(
-            onDismissRequest = { showSubcategoryDialog = null; creatingSubcategory = false },
+            onDismissRequest = {
+                showSubcategoryDialog = null
+                creatingSubcategory = false
+            },
             title = { Text(strings.addSubcategory) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = titleAr, onValueChange = { titleAr = it }, label = { Text(strings.titleArLabel) }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = titleEn, onValueChange = { titleEn = it }, label = { Text(strings.titleEnLabel) }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(
+                        value = titleAr,
+                        onValueChange = { titleAr = it },
+                        label = { Text(strings.titleArLabel) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = titleEn,
+                        onValueChange = { titleEn = it },
+                        label = { Text(strings.titleEnLabel) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             },
             confirmButton = {
                 Button(
                     enabled = titleAr.isNotBlank(),
                     onClick = {
-                        onSaveSubcategory(subTarget.copy(titleAr = titleAr, titleEn = titleEn, sortOrder = if (subTarget.id.isBlank()) (subcategories.size + 1).toLong() else subTarget.sortOrder))
-                        showSubcategoryDialog = null; creatingSubcategory = false
+                        onSaveSubcategory(
+                            subTarget.copy(
+                                titleAr = titleAr,
+                                titleEn = titleEn,
+                                sortOrder = if (subTarget.id.isBlank()) {
+                                    (subcategories.size + 1).toLong()
+                                } else {
+                                    subTarget.sortOrder
+                                }
+                            )
+                        )
+                        showSubcategoryDialog = null
+                        creatingSubcategory = false
                     }
-                ) { Text(strings.saveChanges) }
+                ) {
+                    Text(strings.saveChanges)
+                }
             },
-            dismissButton = { TextButton(onClick = { showSubcategoryDialog = null; creatingSubcategory = false }) { Text(strings.cancelAction) } }
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showSubcategoryDialog = null
+                        creatingSubcategory = false
+                    }
+                ) {
+                    Text(strings.cancelAction)
+                }
+            }
         )
     }
 
-    // Add / Edit Dhikr Dialog (§11: Toggle Switch for hasCounter, repeatCount visible ONLY when hasCounter is ON)
-    val dhikrTarget = showDhikrDialog ?: if (creatingDhikr && selectedCategory != null && selectedSubcategory != null) {
-        DhikrItem(categoryId = selectedCategory.id, subcategoryId = selectedSubcategory.id, hasCounter = false, targetCount = 33L)
-    } else null
+    // Add / Edit Dhikr Dialog
+    val dhikrTarget = showDhikrDialog ?: if (
+        creatingDhikr && selectedCategory != null && selectedSubcategory != null
+    ) {
+        DhikrItem(
+            categoryId = selectedCategory.id,
+            subcategoryId = selectedSubcategory.id,
+            hasCounter = false,
+            targetCount = 33L
+        )
+    } else {
+        null
+    }
+
     if (dhikrTarget != null) {
         var arabicText by remember(dhikrTarget) { mutableStateOf(dhikrTarget.arabicText) }
         var translationEn by remember(dhikrTarget) { mutableStateOf(dhikrTarget.translationEn) }
         var reference by remember(dhikrTarget) { mutableStateOf(dhikrTarget.reference) }
         var hasCounter by remember(dhikrTarget) { mutableStateOf(dhikrTarget.hasCounter) }
+
         var targetCountText by remember(dhikrTarget) {
-            mutableStateOf(if (dhikrTarget.targetCount > 0) dhikrTarget.targetCount.toString() else "33")
+            mutableStateOf(
+                if (dhikrTarget.targetCount > 0) {
+                    dhikrTarget.targetCount.toString()
+                } else {
+                    "33"
+                }
+            )
         }
 
         AlertDialog(
-            onDismissRequest = { showDhikrDialog = null; creatingDhikr = false },
+            onDismissRequest = {
+                showDhikrDialog = null
+                creatingDhikr = false
+            },
             title = { Text(strings.addDhikr) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -545,34 +640,46 @@ fun AdhkarScreen(
                         value = arabicText,
                         onValueChange = { arabicText = it },
                         label = { Text(strings.dhikrTextLabel) },
-                        modifier = Modifier.fillMaxWidth().testTag("dhikr_form_text")
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("dhikr_form_text")
                     )
+
                     OutlinedTextField(
                         value = translationEn,
                         onValueChange = { translationEn = it },
                         label = { Text(strings.titleEnLabel) },
                         modifier = Modifier.fillMaxWidth()
                     )
+
                     OutlinedTextField(
                         value = reference,
                         onValueChange = { reference = it },
                         label = { Text(strings.bodyArLabel) },
                         modifier = Modifier.fillMaxWidth()
                     )
+
                     YaqeenSwitchRow(
                         title = strings.enableCounterLabel,
                         checked = hasCounter,
                         onCheckedChange = { hasCounter = it },
                         testTag = "dhikr_form_counter_switch"
                     )
+
                     AnimatedVisibility(visible = hasCounter) {
                         OutlinedTextField(
                             value = targetCountText,
-                            onValueChange = { v -> targetCountText = v.filter { it.isDigit() } },
+                            onValueChange = { value ->
+                                targetCountText = value.filter { it.isDigit() }
+                            },
                             label = { Text(strings.repeatCountLabel) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Number
+                            ),
                             singleLine = true,
-                            modifier = Modifier.fillMaxWidth().testTag("dhikr_form_repeat_count")
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("dhikr_form_repeat_count")
                         )
                     }
                 }
@@ -581,7 +688,12 @@ fun AdhkarScreen(
                 Button(
                     enabled = arabicText.isNotBlank(),
                     onClick = {
-                        val parsedCount = if (hasCounter) (targetCountText.toLongOrNull() ?: 1L).coerceIn(1L, 10000L) else 0L
+                        val parsedCount = if (hasCounter) {
+                            (targetCountText.toLongOrNull() ?: 1L).coerceIn(1L, 10000L)
+                        } else {
+                            0L
+                        }
+
                         onSaveDhikr(
                             dhikrTarget.copy(
                                 arabicText = arabicText,
@@ -589,14 +701,31 @@ fun AdhkarScreen(
                                 reference = reference,
                                 hasCounter = hasCounter,
                                 targetCount = parsedCount,
-                                sortOrder = if (dhikrTarget.id.isBlank()) (items.size + 1).toLong() else dhikrTarget.sortOrder
+                                sortOrder = if (dhikrTarget.id.isBlank()) {
+                                    (items.size + 1).toLong()
+                                } else {
+                                    dhikrTarget.sortOrder
+                                }
                             )
                         )
-                        showDhikrDialog = null; creatingDhikr = false
+
+                        showDhikrDialog = null
+                        creatingDhikr = false
                     }
-                ) { Text(strings.saveChanges) }
+                ) {
+                    Text(strings.saveChanges)
+                }
             },
-            dismissButton = { TextButton(onClick = { showDhikrDialog = null; creatingDhikr = false }) { Text(strings.cancelAction) } }
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showDhikrDialog = null
+                        creatingDhikr = false
+                    }
+                ) {
+                    Text(strings.cancelAction)
+                }
+            }
         )
     }
 }
