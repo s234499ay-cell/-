@@ -128,7 +128,7 @@ fun MushafImportFeature() {
                             try {
                                 withContext(Dispatchers.IO) {
                                     downloadAndInstallMushaf(context) {
-                                            value, message ->
+                                        value, message ->
                                         progress = value
                                         status = message
                                     }
@@ -230,18 +230,11 @@ private fun loadMushaf(context: Context): List<MushafPage> {
 
     return folder.listFiles()
         ?.mapNotNull { file ->
-            if (!file.isFile || !file.name.endsWith(".pdf", true)) {
+            if (!file.isFile) {
                 return@mapNotNull null
             }
 
-            val number = Regex(
-                """__(\d{3})\.pdf$""",
-                RegexOption.IGNORE_CASE
-            )
-                .find(file.name)
-                ?.groupValues
-                ?.get(1)
-                ?.toIntOrNull()
+            val number = extractPageNumber(file.name)
 
             if (number == null || number !in 1..604) {
                 null
@@ -254,6 +247,31 @@ private fun loadMushaf(context: Context): List<MushafPage> {
         ?: emptyList()
 }
 
+/*
+ * يتعرف على أسماء مثل:
+ * Hafs39__DM.ai__001.pdf
+ * Hafs39__DM.ai__001
+ * 001.pdf
+ * 001.pdf.pdf
+ * page_001.pdf
+ */
+private fun extractPageNumber(fileName: String): Int? {
+    var name = fileName
+        .substringAfterLast('/')
+        .trim()
+
+    name = name.replace(
+        Regex("""(?i)(\.pdf|\.ai)+$"""),
+        ""
+    )
+
+    val match = Regex("""(\d{1,3})$""")
+        .find(name)
+        ?: return null
+
+    return match.groupValues[1].toIntOrNull()
+}
+
 private suspend fun downloadAndInstallMushaf(
     context: Context,
     onProgress: (Int, String) -> Unit
@@ -263,7 +281,6 @@ private suspend fun downloadAndInstallMushaf(
     val destination = File(context.filesDir, MUSHAF_FOLDER)
     val backup = File(context.filesDir, "yaqeen_mushaf_backup")
 
-    // إنشاء بصمة الملف خارج try حتى تكون متاحة عند التحقق منها.
     val digest = MessageDigest.getInstance("SHA-256")
 
     temporaryFolder.deleteRecursively()
@@ -319,6 +336,10 @@ private suspend fun downloadAndInstallMushaf(
             connection.disconnect()
         }
 
+        check(zipFile.length() > 0L) {
+            "ملف المصحف الذي تم تنزيله فارغ."
+        }
+
         onProgress(76, "التحقق من سلامة الملف")
 
         val actualHash = digest.digest()
@@ -337,33 +358,33 @@ private suspend fun downloadAndInstallMushaf(
         onProgress(78, "جارٍ استخراج صفحات المصحف")
 
         val foundPages = mutableSetOf<Int>()
+        val examples = mutableListOf<String>()
 
         ZipInputStream(zipFile.inputStream().buffered()).use { zip ->
             var entry = zip.nextEntry
 
             while (entry != null) {
                 if (!entry.isDirectory) {
-                    val name = entry.name.substringAfterLast('/')
+                    val name = entry.name.substringAfterLast('/').trim()
 
-                    val match = Regex(
-                        """Hafs39__DM\.ai__(\d{3})\.pdf""",
-                        RegexOption.IGNORE_CASE
-                    ).matchEntire(name)
+                    if (examples.size < 10) {
+                        examples.add(name)
+                    }
 
-                    if (match != null) {
-                        val number = match.groupValues[1].toInt()
+                    val number = extractPageNumber(name)
 
-                        if (number in 1..604) {
-                            check(foundPages.add(number)) {
-                                "يوجد ملف مكرر للصفحة $number"
-                            }
+                    if (number != null && number in 1..604) {
+                        check(foundPages.add(number)) {
+                            "يوجد ملف مكرر للصفحة $number."
+                        }
 
-                            val outputFile = File(temporaryFolder, name)
+                        val outputFile = File(
+                            temporaryFolder,
+                            "page_${number.toString().padStart(3, '0')}.pdf"
+                        )
 
-                            outputFile.outputStream().buffered().use {
-                                output ->
-                                zip.copyTo(output)
-                            }
+                        outputFile.outputStream().buffered().use { output ->
+                            zip.copyTo(output)
                         }
                     }
                 }
@@ -381,14 +402,19 @@ private suspend fun downloadAndInstallMushaf(
             }
         }
 
-        check(foundPages.size == 604) {
-            "عدد الصفحات المستخرجة ${foundPages.size} بدلًا من 604."
-        }
+        if (foundPages.size != 604) {
+            val missing = (1..604)
+                .filterNot { it in foundPages }
+                .take(10)
+                .joinToString(", ")
 
-        for (number in 1..604) {
-            check(number in foundPages) {
-                "الصفحة رقم $number غير موجودة."
-            }
+            val sampleNames = examples.joinToString("\n")
+
+            throw IllegalStateException(
+                "تعرف التطبيق على ${foundPages.size} صفحة فقط من 604.\n" +
+                "أول الصفحات المفقودة: $missing\n" +
+                "أمثلة أسماء الملفات داخل ZIP:\n$sampleNames"
+            )
         }
 
         onProgress(99, "حفظ المصحف داخل يقين")
@@ -406,7 +432,9 @@ private suspend fun downloadAndInstallMushaf(
                 backup.renameTo(destination)
             }
 
-            throw IllegalStateException("تعذر تثبيت صفحات المصحف.")
+            throw IllegalStateException(
+                "تعذر تثبيت صفحات المصحف."
+            )
         }
 
         backup.deleteRecursively()
