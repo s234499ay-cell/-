@@ -52,11 +52,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.localization.LocalAppLanguage
 import com.example.localization.LocalAppStrings
-import com.example.model.BreadcrumbNode
 import com.example.model.PrayerRuling
 import com.example.model.PrayerRulingCategory
 import com.example.model.SunnahFilter
-import com.example.ui.components.YaqeenBreadcrumbs
 import com.example.ui.components.YaqeenDropdown
 import com.example.ui.components.YaqeenSectionCard
 import com.example.ui.theme.LocalYaqeenColors
@@ -93,42 +91,15 @@ fun PrayerRulingsScreen(
         PrayerRulingCategory.CONDITIONS -> Icons.Rounded.CheckCircleOutline
         PrayerRulingCategory.PILLARS -> Icons.Rounded.Foundation
         PrayerRulingCategory.OBLIGATIONS -> Icons.Rounded.TaskAlt
-        // §21: Open Book icon for Sunnah of Prayer
         PrayerRulingCategory.SUNNAH -> Icons.AutoMirrored.Rounded.MenuBook
-    }
-
-    val breadcrumbs = buildList {
-        add(
-            BreadcrumbNode(
-                id = "prayer_root",
-                label = strings.navPrayerRulings,
-                onClick = if (selectedCategory != null) {
-                    { selectedCategory = null }
-                } else null
-            )
-        )
-        if (selectedCategory != null) {
-            add(
-                BreadcrumbNode(
-                    id = selectedCategory!!.key,
-                    label = categoryLabel(selectedCategory!!),
-                    onClick = null
-                )
-            )
-        }
     }
 
     Column(
         modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        YaqeenBreadcrumbs(
-            nodes = breadcrumbs,
-            onHomeClick = onNavigateHome,
-            modifier = Modifier.widthIn(max = 680.dp)
-        )
-
         val activeCategory = selectedCategory
+
         if (activeCategory == null) {
             LazyColumn(
                 modifier = Modifier
@@ -145,6 +116,7 @@ fun PrayerRulingsScreen(
                         }
                         else -> rulings.count { it.category == cat.key }
                     }
+
                     YaqeenSectionCard(
                         onClick = { selectedCategory = cat },
                         modifier = Modifier
@@ -169,7 +141,9 @@ fun PrayerRulingsScreen(
                                     )
                                 }
                             }
+
                             Spacer(Modifier.width(12.dp))
+
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = categoryLabel(cat),
@@ -186,12 +160,14 @@ fun PrayerRulingsScreen(
                     }
                 }
 
-                // §12 & §25: Nullifiers of prayer left pending until Owner defines details
                 item {
                     Surface(
                         shape = RoundedCornerShape(14.dp),
                         color = yaqeenColors.goldContainer.copy(alpha = 0.6f),
-                        border = BorderStroke(1.dp, yaqeenColors.gold.copy(alpha = 0.45f)),
+                        border = BorderStroke(
+                            1.dp,
+                            yaqeenColors.gold.copy(alpha = 0.45f)
+                        ),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -215,17 +191,32 @@ fun PrayerRulingsScreen(
                 }
             }
         } else {
-            val categoryRulings = remember(rulings, activeCategory, sunnahFilter, isOwner) {
+            val categoryRulings = remember(
+                rulings,
+                activeCategory,
+                sunnahFilter,
+                isOwner
+            ) {
                 val visibleList = rulings.filter { it.visible || isOwner }
+
                 when (activeCategory) {
                     PrayerRulingCategory.SUNNAH -> when (sunnahFilter) {
-                        SunnahFilter.SAYINGS -> visibleList.filter { it.category == "sunnah_sayings" }
-                        SunnahFilter.ACTIONS -> visibleList.filter { it.category == "sunnah_actions" }
-                        SunnahFilter.ALL -> visibleList.filter {
-                            it.category == "sunnah_sayings" || it.category == "sunnah_actions"
-                        }
+                        SunnahFilter.SAYINGS ->
+                            visibleList.filter { it.category == "sunnah_sayings" }
+
+                        SunnahFilter.ACTIONS ->
+                            visibleList.filter { it.category == "sunnah_actions" }
+
+                        SunnahFilter.ALL ->
+                            visibleList.filter {
+                                it.category == "sunnah_sayings" ||
+                                    it.category == "sunnah_actions"
+                            }
                     }
-                    else -> visibleList.filter { it.category == activeCategory.key }
+
+                    else -> visibleList.filter {
+                        it.category == activeCategory.key
+                    }
                 }.sortedBy { it.sortOrder }
             }
 
@@ -239,11 +230,13 @@ fun PrayerRulingsScreen(
             ) {
                 if (activeCategory == PrayerRulingCategory.SUNNAH) {
                     item {
-                        // §12 & §15: Unified Dropdown with exact options:
-                        // 1. سنن الأقوال, 2. سنن الأفعال, 3. الكل
                         YaqeenDropdown(
                             selectedItem = sunnahFilter,
-                            items = listOf(SunnahFilter.SAYINGS, SunnahFilter.ACTIONS, SunnahFilter.ALL),
+                            items = listOf(
+                                SunnahFilter.SAYINGS,
+                                SunnahFilter.ACTIONS,
+                                SunnahFilter.ALL
+                            ),
                             itemLabel = { filter ->
                                 when (filter) {
                                     SunnahFilter.SAYINGS -> strings.sunnahSayings
@@ -288,21 +281,47 @@ fun PrayerRulingsScreen(
                                     color = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.weight(1f)
                                 )
+
                                 if (isOwner) {
                                     Row {
-                                        IconButton(onClick = {
-                                            onSaveRuling(ruling.copy(sortOrder = (ruling.sortOrder - 1).coerceAtLeast(0L)))
-                                        }) {
-                                            Icon(Icons.Rounded.ArrowUpward, contentDescription = strings.moveUp, modifier = Modifier.size(18.dp))
+                                        IconButton(
+                                            onClick = {
+                                                onSaveRuling(
+                                                    ruling.copy(
+                                                        sortOrder = (ruling.sortOrder - 1).coerceAtLeast(0L)
+                                                    )
+                                                )
+                                            }
+                                        ) {
+                                            Icon(
+                                                Icons.Rounded.ArrowUpward,
+                                                contentDescription = strings.moveUp,
+                                                modifier = Modifier.size(18.dp)
+                                            )
                                         }
-                                        IconButton(onClick = {
-                                            onSaveRuling(ruling.copy(sortOrder = ruling.sortOrder + 1))
-                                        }) {
-                                            Icon(Icons.Rounded.ArrowDownward, contentDescription = strings.moveDown, modifier = Modifier.size(18.dp))
+
+                                        IconButton(
+                                            onClick = {
+                                                onSaveRuling(
+                                                    ruling.copy(sortOrder = ruling.sortOrder + 1)
+                                                )
+                                            }
+                                        ) {
+                                            Icon(
+                                                Icons.Rounded.ArrowDownward,
+                                                contentDescription = strings.moveDown,
+                                                modifier = Modifier.size(18.dp)
+                                            )
                                         }
+
                                         IconButton(onClick = { editingRuling = ruling }) {
-                                            Icon(Icons.Rounded.Edit, contentDescription = strings.editAction, modifier = Modifier.size(18.dp))
+                                            Icon(
+                                                Icons.Rounded.Edit,
+                                                contentDescription = strings.editAction,
+                                                modifier = Modifier.size(18.dp)
+                                            )
                                         }
+
                                         IconButton(onClick = { onDeleteRuling(ruling.id) }) {
                                             Icon(
                                                 Icons.Rounded.Delete,
@@ -314,12 +333,15 @@ fun PrayerRulingsScreen(
                                     }
                                 }
                             }
+
                             Spacer(Modifier.height(6.dp))
+
                             Text(
                                 text = ruling.localizedBody(lang),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
+
                             if (ruling.evidence.isNotBlank()) {
                                 Spacer(Modifier.height(8.dp))
                                 Text(
@@ -338,11 +360,18 @@ fun PrayerRulingsScreen(
 
     val dialogTarget = editingRuling ?: if (creatingRuling && selectedCategory != null) {
         val defaultCatKey = when (selectedCategory!!) {
-            PrayerRulingCategory.SUNNAH -> if (sunnahFilter == SunnahFilter.ACTIONS) "sunnah_actions" else "sunnah_sayings"
+            PrayerRulingCategory.SUNNAH ->
+                if (sunnahFilter == SunnahFilter.ACTIONS) "sunnah_actions" else "sunnah_sayings"
             else -> selectedCategory!!.key
         }
-        PrayerRuling(category = defaultCatKey, sortOrder = (rulings.size + 1).toLong())
-    } else null
+
+        PrayerRuling(
+            category = defaultCatKey,
+            sortOrder = (rulings.size + 1).toLong()
+        )
+    } else {
+        null
+    }
 
     if (dialogTarget != null) {
         var titleAr by remember(dialogTarget) { mutableStateOf(dialogTarget.titleAr) }
@@ -353,7 +382,10 @@ fun PrayerRulingsScreen(
         var sunnahSubType by remember(dialogTarget) { mutableStateOf(dialogTarget.category) }
 
         AlertDialog(
-            onDismissRequest = { editingRuling = null; creatingRuling = false },
+            onDismissRequest = {
+                editingRuling = null
+                creatingRuling = false
+            },
             title = { Text(strings.addRuling) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -361,15 +393,44 @@ fun PrayerRulingsScreen(
                         YaqeenDropdown(
                             selectedItem = sunnahSubType,
                             items = listOf("sunnah_sayings", "sunnah_actions"),
-                            itemLabel = { if (it == "sunnah_sayings") strings.sunnahSayings else strings.sunnahActions },
+                            itemLabel = {
+                                if (it == "sunnah_sayings") strings.sunnahSayings
+                                else strings.sunnahActions
+                            },
                             onItemSelected = { sunnahSubType = it }
                         )
                     }
-                    OutlinedTextField(value = titleAr, onValueChange = { titleAr = it }, label = { Text(strings.titleArLabel) }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = titleEn, onValueChange = { titleEn = it }, label = { Text(strings.titleEnLabel) }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = bodyAr, onValueChange = { bodyAr = it }, label = { Text(strings.bodyArLabel) }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = bodyEn, onValueChange = { bodyEn = it }, label = { Text(strings.bodyEnLabel) }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = evidence, onValueChange = { evidence = it }, label = { Text("الدليل / Evidence") }, modifier = Modifier.fillMaxWidth())
+
+                    OutlinedTextField(
+                        value = titleAr,
+                        onValueChange = { titleAr = it },
+                        label = { Text(strings.titleArLabel) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = titleEn,
+                        onValueChange = { titleEn = it },
+                        label = { Text(strings.titleEnLabel) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = bodyAr,
+                        onValueChange = { bodyAr = it },
+                        label = { Text(strings.bodyArLabel) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = bodyEn,
+                        onValueChange = { bodyEn = it },
+                        label = { Text(strings.bodyEnLabel) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = evidence,
+                        onValueChange = { evidence = it },
+                        label = { Text("الدليل / Evidence") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             },
             confirmButton = {
@@ -378,7 +439,11 @@ fun PrayerRulingsScreen(
                     onClick = {
                         onSaveRuling(
                             dialogTarget.copy(
-                                category = if (selectedCategory == PrayerRulingCategory.SUNNAH) sunnahSubType else dialogTarget.category,
+                                category = if (selectedCategory == PrayerRulingCategory.SUNNAH) {
+                                    sunnahSubType
+                                } else {
+                                    dialogTarget.category
+                                },
                                 titleAr = titleAr,
                                 titleEn = titleEn,
                                 bodyAr = bodyAr,
@@ -386,11 +451,23 @@ fun PrayerRulingsScreen(
                                 evidence = evidence
                             )
                         )
-                        editingRuling = null; creatingRuling = false
+                        editingRuling = null
+                        creatingRuling = false
                     }
-                ) { Text(strings.saveChanges) }
+                ) {
+                    Text(strings.saveChanges)
+                }
             },
-            dismissButton = { TextButton(onClick = { editingRuling = null; creatingRuling = false }) { Text(strings.cancelAction) } }
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        editingRuling = null
+                        creatingRuling = false
+                    }
+                ) {
+                    Text(strings.cancelAction)
+                }
+            }
         )
     }
 }
