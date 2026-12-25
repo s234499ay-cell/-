@@ -9,14 +9,17 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -52,6 +55,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -95,6 +99,8 @@ import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.delay
 
+private val YaqeenGold = Color(0xFFB49A78)
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -133,7 +139,7 @@ private fun YaqeenAppRoot() {
     }
 
     LaunchedEffect(Unit) {
-        delay(2300)
+        delay(2600)
         showSplash = false
     }
 
@@ -201,6 +207,14 @@ private fun YaqeenAppRoot() {
             language == AppLanguage.AR ||
                 language == AppLanguage.UR
 
+        val systemDarkMode = isSystemInDarkTheme()
+
+        val isDarkSplash = when (themeMode) {
+            ThemeMode.DARK -> true
+            ThemeMode.LIGHT -> false
+            ThemeMode.AUTO -> systemDarkMode
+        }
+
         YaqeenTheme(
             themeMode = themeMode,
             isArabicOrUrdu = isArabicOrUrdu
@@ -250,10 +264,12 @@ private fun YaqeenAppRoot() {
                             animationSpec = tween(350)
                         ),
                         exit = fadeOut(
-                            animationSpec = tween(600)
+                            animationSpec = tween(650)
                         )
                     ) {
-                        YaqeenSplashScreen()
+                        YaqeenSplashScreen(
+                            isDarkMode = isDarkSplash
+                        )
                     }
                 }
             }
@@ -262,20 +278,100 @@ private fun YaqeenAppRoot() {
 }
 
 @Composable
-private fun YaqeenSplashScreen() {
+private fun YaqeenSplashScreen(
+    isDarkMode: Boolean
+) {
+    val logoOffset = remember {
+        Animatable(0f)
+    }
+
+    LaunchedEffect(Unit) {
+        logoOffset.animateTo(
+            targetValue = -14f,
+            animationSpec = tween(
+                durationMillis = 950,
+                easing = androidx.compose.animation.core.FastOutSlowInEasing
+            )
+        )
+
+        logoOffset.animateTo(
+            targetValue = 0f,
+            animationSpec = tween(
+                durationMillis = 950,
+                easing = androidx.compose.animation.core.FastOutSlowInEasing
+            )
+        )
+    }
+
+    val backgroundColor = if (isDarkMode) {
+        Color(0xFF171E2B)
+    } else {
+        Color(0xFFF4F0E9)
+    }
+
+    val titleColor = if (isDarkMode) {
+        Color(0xFFF4F0E9)
+    } else {
+        Color(0xFF263044)
+    }
+
+    val secondaryColor = if (isDarkMode) {
+        Color(0xFFDDD2C0)
+    } else {
+        Color(0xFF46516B)
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF202E26)),
+            .background(backgroundColor),
         contentAlignment = Alignment.Center
     ) {
-        Image(
-            painter = painterResource(
-                id = R.drawable.yaqeen_logo
-            ),
-            contentDescription = "شعار يقين",
-            modifier = Modifier.size(260.dp)
-        )
+        androidx.compose.foundation.layout.Column(
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Image(
+                painter = painterResource(
+                    id = R.drawable.yaqeen_logo
+                ),
+                contentDescription = "شعار يقين",
+                modifier = Modifier
+                    .size(210.dp)
+                    .offset(y = logoOffset.value.dp)
+            )
+
+            androidx.compose.foundation.layout.Spacer(
+                modifier = Modifier.height(20.dp)
+            )
+
+            Text(
+                text = "يقين",
+                color = titleColor,
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+
+            Text(
+                text = "YAQEEN",
+                color = titleColor,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Medium,
+                textAlign = TextAlign.Center
+            )
+
+            androidx.compose.foundation.layout.Spacer(
+                modifier = Modifier.height(14.dp)
+            )
+
+            Text(
+                text = "نور يهدي به الله يومك",
+                color = YaqeenGold,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                textAlign = TextAlign.Center
+            )
+        }
     }
 }
 
