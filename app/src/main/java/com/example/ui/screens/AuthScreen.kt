@@ -559,13 +559,6 @@ fun AuthScreen(
             }
 
             Spacer(Modifier.height(18.dp))
-
-            Text(
-                text = strings.authEmailNote,
-                style = MaterialTheme.typography.bodySmall,
-                color = yaqeenColors.secondaryText,
-                textAlign = TextAlign.Center
-            )
         }
     }
 }
