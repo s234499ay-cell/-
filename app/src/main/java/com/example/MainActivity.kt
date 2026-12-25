@@ -4,23 +4,21 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.weight
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.ArrowBack
@@ -38,12 +36,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -94,6 +93,7 @@ import com.example.ui.theme.YaqeenTheme
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -133,7 +133,7 @@ private fun YaqeenAppRoot() {
     }
 
     LaunchedEffect(Unit) {
-        kotlinx.coroutines.delay(2300)
+        delay(2300)
         showSplash = false
     }
 
@@ -145,9 +145,7 @@ private fun YaqeenAppRoot() {
                 onAuthSuccess = {
                     isGuestMode = false
                 },
-                onUnauthenticated = {
-                    // Keep auth screen ready
-                },
+                onUnauthenticated = {},
                 scope = scope
             )
         }
@@ -593,15 +591,26 @@ private fun YaqeenAppTopBar(
         color = MaterialTheme.colorScheme.surface,
         shadowElevation = 2.dp
     ) {
-        Row(
+        Box(
             modifier = Modifier
+                .fillMaxWidth()
                 .height(64.dp)
-                .padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = 8.dp)
         ) {
+            Text(
+                text = title,
+                modifier = Modifier.align(Alignment.Center),
+                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+
             if (!isHome) {
                 IconButton(
-                    onClick = onBack
+                    onClick = onBack,
+                    modifier = Modifier.align(Alignment.CenterStart)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.ArrowBack,
@@ -611,58 +620,53 @@ private fun YaqeenAppTopBar(
                 }
             }
 
-            Text(
-                text = title,
-                modifier = Modifier.weight(1f),
-                color = MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            if (!isSettings) {
-                IconButton(
-                    onClick = onOpenSettings,
-                    modifier = Modifier.testTag("topbar_settings")
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Settings,
-                        contentDescription = "الإعدادات",
-                        tint = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-            }
-
-            IconButton(
-                onClick = onToggleTheme,
-                modifier = Modifier.testTag("topbar_theme_toggle")
+            androidx.compose.foundation.layout.Row(
+                modifier = Modifier.align(Alignment.CenterEnd),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = if (isDarkMode) {
-                        Icons.Rounded.LightMode
-                    } else {
-                        Icons.Rounded.DarkMode
-                    },
-                    contentDescription = if (isDarkMode) {
-                        "تفعيل الوضع الفاتح"
-                    } else {
-                        "تفعيل الوضع الداكن"
-                    },
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            }
+                if (!isSettings) {
+                    IconButton(
+                        onClick = onOpenSettings,
+                        modifier = Modifier.testTag("topbar_settings")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Settings,
+                            contentDescription = "الإعدادات",
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
 
-            if (isOwner && !isOwnerStudio) {
                 IconButton(
-                    onClick = onOpenOwnerStudio,
-                    modifier = Modifier.testTag("topbar_owner_studio")
+                    onClick = onToggleTheme,
+                    modifier = Modifier.testTag("topbar_theme_toggle")
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.AdminPanelSettings,
-                        contentDescription = "استوديو المالك",
+                        imageVector = if (isDarkMode) {
+                            Icons.Rounded.LightMode
+                        } else {
+                            Icons.Rounded.DarkMode
+                        },
+                        contentDescription = if (isDarkMode) {
+                            "تفعيل الوضع الفاتح"
+                        } else {
+                            "تفعيل الوضع الداكن"
+                        },
                         tint = MaterialTheme.colorScheme.primary
                     )
+                }
+
+                if (isOwner && !isOwnerStudio) {
+                    IconButton(
+                        onClick = onOpenOwnerStudio,
+                        modifier = Modifier.testTag("topbar_owner_studio")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AdminPanelSettings,
+                            contentDescription = "استوديو المالك",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
                 }
             }
         }
