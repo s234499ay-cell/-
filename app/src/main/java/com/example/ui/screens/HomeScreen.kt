@@ -1,7 +1,6 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,19 +17,24 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Mosque
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -68,6 +72,11 @@ import com.example.ui.theme.AmiriFontFamily
 import com.example.ui.theme.LocalYaqeenColors
 import com.example.util.IslamicCalendarAndPrayerCalculator
 
+private val YaqeenNavy = Color(0xFF263044)
+private val YaqeenVelvet = Color(0xFF46516B)
+private val YaqeenGold = Color(0xFFB49A78)
+private val YaqeenIvory = Color(0xFFF4F0E9)
+
 @Composable
 fun HomeScreen(
     homeConfig: AppConfig,
@@ -86,12 +95,15 @@ fun HomeScreen(
     val hijriDate = remember(lang) {
         IslamicCalendarAndPrayerCalculator.getHijriDateFormatted(lang)
     }
+
     val gregDate = remember(lang) {
         IslamicCalendarAndPrayerCalculator.getGregorianDateFormatted(lang)
     }
+
     val dayName = remember(lang) {
         IslamicCalendarAndPrayerCalculator.getDayName(lang)
     }
+
     val schedule = remember(selectedCity, lang, strings) {
         IslamicCalendarAndPrayerCalculator.calculateTodayPrayerSchedule(
             latitude = selectedCity.latitude,
@@ -109,7 +121,13 @@ fun HomeScreen(
         homeConfig.sectionOrder,
         homeConfig.hiddenSections
     ) {
-        val base = listOf("quran", "adhkar", "prayer_rulings", "qibla")
+        val base = listOf(
+            "quran",
+            "adhkar",
+            "prayer_rulings",
+            "qibla"
+        )
+
         val order = (
             homeConfig.sectionOrder.filter { it in base } + base
         ).distinct()
@@ -120,6 +138,7 @@ fun HomeScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding(),
         contentAlignment = Alignment.TopCenter
     ) {
@@ -128,40 +147,227 @@ fun HomeScreen(
                 .widthIn(max = 680.dp)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(horizontal = 16.dp)
+                .padding(top = 10.dp, bottom = 20.dp)
                 .navigationBarsPadding(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            // التاريخ الهجري والميلادي والصلاة القادمة
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = yaqeenColors.cardSurface,
-                border = BorderStroke(1.dp, yaqeenColors.border),
-                modifier = Modifier.fillMaxWidth()
+
+            // رأس الصفحة: هوية يقين والإعدادات
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Box(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        modifier = Modifier.size(46.dp),
+                        shape = RoundedCornerShape(15.dp),
+                        color = yaqeenColors.cardSurface,
+                        border = BorderStroke(
+                            1.dp,
+                            yaqeenColors.border
+                        )
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center
+                        ) {
+                            YaqeenManagedImage(
+                                imageRef = "asset://yaqeen_logo",
+                                contentDescription = "يقين",
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(5.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.width(10.dp))
+
+                    Column {
+                        Text(
+                            text = "يقين",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        Text(
+                            text = "نور يهدي به الله يومك",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = yaqeenColors.secondaryText
+                        )
+                    }
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(
+                        onClick = {
+                            onNavigateSection(AppSection.SETTINGS)
+                        },
+                        modifier = Modifier.testTag("home_settings")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Settings,
+                            contentDescription = "الإعدادات",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+
+                    if (isOwner) {
+                        IconButton(
+                            onClick = {
+                                onNavigateSection(AppSection.OWNER_STUDIO)
+                            },
+                            modifier = Modifier.testTag("home_owner_studio")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.AdminPanelSettings,
+                                contentDescription = "استوديو المالك",
+                                tint = yaqeenColors.gold
+                            )
+                        }
+                    }
+                }
+            }
+
+            // بطاقة التاريخ
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+                color = yaqeenColors.cardSurface,
+                border = BorderStroke(
+                    1.dp,
+                    yaqeenColors.border
+                )
+            ) {
+                Box {
                     YaqeenManagedImage(
                         imageRef = homeConfig.heroImageUrl,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
-                        alpha = 0.22f,
+                        alpha = 0.12f,
                         modifier = Modifier
-                            .matchParentSize()
-                            .clip(RoundedCornerShape(18.dp))
+                            .fillMaxWidth()
+                            .height(142.dp)
                     )
 
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(18.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Text(
+                                text = dayName,
+                                color = yaqeenColors.secondaryText,
+                                style = MaterialTheme.typography.titleSmall
+                            )
+
+                            Text(
+                                text = hijriDate,
+                                color = MaterialTheme.colorScheme.primary,
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+
+                            Text(
+                                text = gregDate,
+                                color = yaqeenColors.secondaryText,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(
+                                    horizontal = 17.dp,
+                                    vertical = 13.dp
+                                ),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.WbSunny,
+                                    contentDescription = null,
+                                    tint = yaqeenColors.gold,
+                                    modifier = Modifier.size(23.dp)
+                                )
+
+                                Spacer(Modifier.height(5.dp))
+
+                                Text(
+                                    text = "التاريخ الهجري",
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // إعلان التطبيق إن وجد
+            if (homeConfig.announcementText.isNotBlank()) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(15.dp),
+                    color = yaqeenColors.goldContainer,
+                    border = BorderStroke(
+                        1.dp,
+                        yaqeenColors.gold.copy(alpha = 0.35f)
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier.padding(13.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Notifications,
+                            contentDescription = null,
+                            tint = yaqeenColors.gold
+                        )
+
+                        Spacer(Modifier.width(9.dp))
+
+                        Text(
+                            text = homeConfig.announcementText,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
+            }
+
+            // الصلاة القادمة
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(23.dp),
+                color = YaqeenNavy
+            ) {
+                Box {
                     Box(
                         modifier = Modifier
-                            .matchParentSize()
+                            .fillMaxWidth()
+                            .height(155.dp)
                             .background(
                                 Brush.horizontalGradient(
                                     listOf(
-                                        MaterialTheme.colorScheme.primary.copy(
-                                            alpha = 0.90f
-                                        ),
-                                        MaterialTheme.colorScheme.primary.copy(
-                                            alpha = 0.72f
-                                        )
+                                        YaqeenNavy,
+                                        YaqeenVelvet
                                     )
                                 )
                             )
@@ -170,7 +376,7 @@ fun HomeScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
+                            .padding(19.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Row(
@@ -178,131 +384,96 @@ fun HomeScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(
-                                modifier = Modifier.weight(1f)
-                            ) {
+                            Column {
                                 Text(
-                                    text = dayName,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = yaqeenColors.gold,
-                                    fontWeight = FontWeight.Bold
+                                    text = strings.nextPrayerLabel,
+                                    color = Color.White.copy(alpha = 0.78f),
+                                    style = MaterialTheme.typography.bodySmall
                                 )
 
                                 Text(
-                                    text = hijriDate,
-                                    style = MaterialTheme.typography.titleLarge,
+                                    text = schedule.nextPrayer.label,
                                     color = Color.White,
+                                    style = MaterialTheme.typography.headlineSmall,
                                     fontWeight = FontWeight.Bold
-                                )
-
-                                Text(
-                                    text = gregDate,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Color.White.copy(alpha = 0.85f)
                                 )
                             }
 
                             Surface(
-                                shape = RoundedCornerShape(14.dp),
-                                color = Color.White.copy(alpha = 0.14f),
-                                border = BorderStroke(
-                                    1.dp,
-                                    yaqeenColors.gold.copy(alpha = 0.55f)
-                                )
+                                shape = CircleShape,
+                                color = Color.White.copy(alpha = 0.12f),
+                                modifier = Modifier.size(43.dp)
                             ) {
-                                Column(
-                                    modifier = Modifier.padding(
-                                        horizontal = 12.dp,
-                                        vertical = 8.dp
-                                    ),
-                                    horizontalAlignment = Alignment.CenterHorizontally
+                                Box(
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Schedule,
-                                            contentDescription = null,
-                                            tint = yaqeenColors.gold,
-                                            modifier = Modifier.size(14.dp)
-                                        )
-
-                                        Spacer(Modifier.width(4.dp))
-
-                                        Text(
-                                            text = strings.nextPrayerLabel,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = Color.White.copy(alpha = 0.9f)
-                                        )
-                                    }
-
-                                    Text(
-                                        text = "${schedule.nextPrayer.label} • ${schedule.nextPrayer.formatted()}",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = Color.White,
-                                        fontWeight = FontWeight.Bold
-                                    )
-
-                                    val hrs = schedule.remainingMinutes / 60
-                                    val mins = schedule.remainingMinutes % 60
-
-                                    Text(
-                                        text = if (hrs > 0) {
-                                            "${hrs}h ${mins}m"
-                                        } else {
-                                            "${mins}m"
-                                        },
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = yaqeenColors.gold
+                                    Icon(
+                                        imageVector = Icons.Rounded.Mosque,
+                                        contentDescription = null,
+                                        tint = YaqeenGold,
+                                        modifier = Modifier.size(23.dp)
                                     )
                                 }
                             }
+                        }
+
+                        Text(
+                            text = schedule.nextPrayer.formatted(),
+                            color = YaqeenGold,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        val hours = schedule.remainingMinutes / 60
+                        val minutes = schedule.remainingMinutes % 60
+
+                        Text(
+                            text = if (hours > 0) {
+                                "متبقي $hours ساعة و$minutes دقيقة"
+                            } else {
+                                "متبقي $minutes دقيقة"
+                            },
+                            color = Color.White.copy(alpha = 0.85f),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(5.dp)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.20f))
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.62f)
+                                    .height(5.dp)
+                                    .clip(CircleShape)
+                                    .background(YaqeenGold)
+                            )
                         }
                     }
                 }
             }
 
-            if (homeConfig.announcementText.isNotBlank()) {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = yaqeenColors.goldContainer,
-                    border = BorderStroke(
-                        1.dp,
-                        yaqeenColors.gold.copy(alpha = 0.45f)
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = homeConfig.announcementText,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(
-                            horizontal = 14.dp,
-                            vertical = 10.dp
-                        )
-                    )
-                }
-            }
-
-            // الأقسام الرئيسية
-            Text(
-                text = strings.mainSectionsTitle,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground
+            // عنوان الخدمات
+            HomeSectionHeading(
+                title = strings.mainSectionsTitle,
+                subtitle = "كل ما تحتاجه في مكان واحد"
             )
 
+            // الخدمات الرئيسية
             orderedSections.chunked(2).forEach { rowItems ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(11.dp)
                 ) {
-                    rowItems.forEach { key ->
+                    rowItems.forEach { sectionKey ->
                         HomeQuickSectionCard(
-                            sectionKey = key,
+                            sectionKey = sectionKey,
                             modifier = Modifier.weight(1f),
                             onClick = {
-                                val target = when (key) {
+                                val target = when (sectionKey) {
                                     "quran" -> AppSection.QURAN
                                     "adhkar" -> AppSection.ADHKAR
                                     "prayer_rulings" -> AppSection.PRAYER_RULINGS
@@ -324,7 +495,8 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
-                    modifier = Modifier.padding(14.dp)
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -334,23 +506,41 @@ fun HomeScreen(
                         Row(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                painter = painterResource(
-                                    id = R.drawable.ic_tasbih
-                                ),
-                                contentDescription = null,
-                                tint = yaqeenColors.gold,
-                                modifier = Modifier.size(20.dp)
-                            )
+                            Surface(
+                                shape = CircleShape,
+                                color = yaqeenColors.goldContainer,
+                                modifier = Modifier.size(38.dp)
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        painter = painterResource(
+                                            id = R.drawable.ic_tasbih
+                                        ),
+                                        contentDescription = null,
+                                        tint = yaqeenColors.gold,
+                                        modifier = Modifier.size(21.dp)
+                                    )
+                                }
+                            }
 
-                            Spacer(Modifier.width(8.dp))
+                            Spacer(Modifier.width(10.dp))
 
-                            Text(
-                                text = strings.dailyDhikrTitle,
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold
-                            )
+                            Column {
+                                Text(
+                                    text = strings.dailyDhikrTitle,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+
+                                Text(
+                                    text = "اجعل لسانك رطبًا بذكر الله",
+                                    color = yaqeenColors.secondaryText,
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                            }
                         }
 
                         if (isOwner) {
@@ -363,34 +553,42 @@ fun HomeScreen(
                                 )
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.Edit,
+                                    imageVector = Icons.Rounded.Star,
                                     contentDescription = strings.editAction,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(18.dp)
+                                    tint = yaqeenColors.gold
                                 )
                             }
                         }
                     }
-
-                    Spacer(Modifier.height(6.dp))
 
                     Text(
                         text = homeConfig.dailyDhikrText.ifBlank {
                             "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ"
                         },
                         fontFamily = AmiriFontFamily,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface
                     )
 
                     if (homeConfig.dailyDhikrSource.isNotBlank()) {
-                        Spacer(Modifier.height(4.dp))
-
                         Text(
                             text = homeConfig.dailyDhikrSource,
                             style = MaterialTheme.typography.bodySmall,
                             color = yaqeenColors.secondaryText
                         )
+                    }
+
+                    Button(
+                        onClick = {
+                            onNavigateSection(AppSection.ADHKAR)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(13.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary
+                        )
+                    ) {
+                        Text("انتقل إلى الأذكار")
                     }
                 }
             }
@@ -401,11 +599,9 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = strings.featuredTitle,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
+                HomeSectionHeading(
+                    title = strings.featuredTitle,
+                    subtitle = "مساحات مختارة لك"
                 )
 
                 if (isOwner) {
@@ -413,56 +609,92 @@ fun HomeScreen(
                         onClick = {
                             showCreateFeatured = true
                         },
-                        modifier = Modifier.testTag(
-                            "owner_add_featured"
-                        )
+                        modifier = Modifier.testTag("owner_add_featured")
                     ) {
                         Icon(
-                            Icons.Rounded.Add,
+                            imageVector = Icons.Rounded.Add,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp)
                         )
-
                         Spacer(Modifier.width(4.dp))
-
                         Text(strings.addAction)
                     }
                 }
             }
 
-            featuredItems
-                .filter { it.visible || isOwner }
-                .forEach { item ->
-                    YaqeenSectionCard(
-                        onClick = {
-                            val target = when (item.targetSection) {
-                                "quran" -> AppSection.QURAN
-                                "prayer_rulings" -> AppSection.PRAYER_RULINGS
-                                "qibla" -> AppSection.QIBLA
-                                else -> AppSection.ADHKAR
-                            }
+            val visibleFeatured = featuredItems.filter {
+                it.visible || isOwner
+            }
 
-                            onNavigateSection(target)
-                        },
-                        modifier = Modifier.fillMaxWidth()
+            if (visibleFeatured.isEmpty()) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    color = yaqeenColors.cardSurface,
+                    border = BorderStroke(1.dp, yaqeenColors.border)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Favorite,
+                            contentDescription = null,
+                            tint = yaqeenColors.gold,
+                            modifier = Modifier.size(28.dp)
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = "مساحات مميزة ستظهر هنا",
+                            color = yaqeenColors.secondaryText,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
+            }
+
+            visibleFeatured.forEach { item ->
+                YaqeenSectionCard(
+                    onClick = {
+                        val target = when (item.targetSection) {
+                            "quran" -> AppSection.QURAN
+                            "prayer_rulings" -> AppSection.PRAYER_RULINGS
+                            "qibla" -> AppSection.QIBLA
+                            else -> AppSection.ADHKAR
+                        }
+                        onNavigateSection(target)
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column {
+                        if (item.imageUrl.isNotBlank()) {
+                            YaqeenManagedImage(
+                                imageRef = item.imageUrl,
+                                contentDescription = item.localizedTitle(lang),
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(150.dp)
+                                    .clip(
+                                        RoundedCornerShape(
+                                            topStart = 17.dp,
+                                            topEnd = 17.dp
+                                        )
+                                    )
+                            )
+                        }
+
                         Row(
-                            modifier = Modifier.padding(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            if (item.imageUrl.isNotBlank()) {
-                                YaqeenManagedImage(
-                                    imageRef = item.imageUrl,
-                                    contentDescription = item.localizedTitle(lang),
-                                    modifier = Modifier
-                                        .size(44.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                )
-                            } else {
+                            if (item.imageUrl.isBlank()) {
                                 Surface(
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(13.dp),
                                     color = yaqeenColors.goldContainer,
-                                    modifier = Modifier.size(40.dp)
+                                    modifier = Modifier.size(43.dp)
                                 ) {
                                     Box(
                                         contentAlignment = Alignment.Center
@@ -470,14 +702,13 @@ fun HomeScreen(
                                         Icon(
                                             imageVector = Icons.Rounded.Star,
                                             contentDescription = null,
-                                            tint = yaqeenColors.gold,
-                                            modifier = Modifier.size(20.dp)
+                                            tint = yaqeenColors.gold
                                         )
                                     }
                                 }
-                            }
 
-                            Spacer(Modifier.width(12.dp))
+                                Spacer(Modifier.width(11.dp))
+                            }
 
                             Column(
                                 modifier = Modifier.weight(1f)
@@ -494,6 +725,7 @@ fun HomeScreen(
                                 val summary = item.localizedSummary(lang)
 
                                 if (summary.isNotBlank()) {
+                                    Spacer(Modifier.height(4.dp))
                                     Text(
                                         text = summary,
                                         style = MaterialTheme.typography.bodySmall,
@@ -511,9 +743,9 @@ fun HomeScreen(
                                     }
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Rounded.Edit,
+                                        imageVector = Icons.Rounded.Star,
                                         contentDescription = strings.editAction,
-                                        modifier = Modifier.size(18.dp)
+                                        tint = yaqeenColors.gold
                                     )
                                 }
 
@@ -523,16 +755,37 @@ fun HomeScreen(
                                     }
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Rounded.Delete,
+                                        imageVector = Icons.Rounded.Add,
                                         contentDescription = strings.deleteAction,
-                                        tint = MaterialTheme.colorScheme.error,
-                                        modifier = Modifier.size(18.dp)
+                                        tint = MaterialTheme.colorScheme.error
                                     )
                                 }
                             }
                         }
                     }
                 }
+            }
+
+            // تذييل الصفحة
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp, bottom = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "يقين",
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Text(
+                    text = "نور يهدي به الله يومك",
+                    color = yaqeenColors.secondaryText,
+                    style = MaterialTheme.typography.labelSmall
+                )
+            }
         }
     }
 
@@ -559,9 +812,7 @@ fun HomeScreen(
                 ) {
                     OutlinedTextField(
                         value = text,
-                        onValueChange = {
-                            text = it
-                        },
+                        onValueChange = { text = it },
                         label = {
                             Text(strings.dhikrTextLabel)
                         },
@@ -570,9 +821,7 @@ fun HomeScreen(
 
                     OutlinedTextField(
                         value = source,
-                        onValueChange = {
-                            source = it
-                        },
+                        onValueChange = { source = it },
                         label = {
                             Text(strings.bodyArLabel)
                         },
@@ -646,9 +895,7 @@ fun HomeScreen(
                 ) {
                     OutlinedTextField(
                         value = titleAr,
-                        onValueChange = {
-                            titleAr = it
-                        },
+                        onValueChange = { titleAr = it },
                         label = {
                             Text(strings.titleArLabel)
                         },
@@ -657,9 +904,7 @@ fun HomeScreen(
 
                     OutlinedTextField(
                         value = titleEn,
-                        onValueChange = {
-                            titleEn = it
-                        },
+                        onValueChange = { titleEn = it },
                         label = {
                             Text(strings.titleEnLabel)
                         },
@@ -668,9 +913,7 @@ fun HomeScreen(
 
                     OutlinedTextField(
                         value = summaryAr,
-                        onValueChange = {
-                            summaryAr = it
-                        },
+                        onValueChange = { summaryAr = it },
                         label = {
                             Text(strings.bodyArLabel)
                         },
@@ -679,9 +922,7 @@ fun HomeScreen(
 
                     OutlinedTextField(
                         value = imageUrl,
-                        onValueChange = {
-                            imageUrl = it
-                        },
+                        onValueChange = { imageUrl = it },
                         label = {
                             Text(strings.imageUrlLabel)
                         },
@@ -694,9 +935,7 @@ fun HomeScreen(
                     YaqeenSwitchRow(
                         title = strings.visibleLabel,
                         checked = visible,
-                        onCheckedChange = {
-                            visible = it
-                        }
+                        onCheckedChange = { visible = it }
                     )
                 }
             },
@@ -736,6 +975,31 @@ fun HomeScreen(
 }
 
 @Composable
+private fun HomeSectionHeading(
+    title: String,
+    subtitle: String
+) {
+    val yaqeenColors = LocalYaqeenColors.current
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground
+        )
+
+        Text(
+            text = subtitle,
+            style = MaterialTheme.typography.bodySmall,
+            color = yaqeenColors.secondaryText
+        )
+    }
+}
+
+@Composable
 private fun HomeQuickSectionCard(
     sectionKey: String,
     modifier: Modifier = Modifier,
@@ -746,55 +1010,60 @@ private fun HomeQuickSectionCard(
 
     val title: String
     val subtitle: String
+    val iconColor: Color
 
     when (sectionKey) {
         "quran" -> {
             title = strings.navQuran
             subtitle = strings.quranSubtitle
+            iconColor = Color(0xFFB49A78)
         }
 
         "adhkar" -> {
             title = strings.navAdhkar
             subtitle = strings.adhkarSubtitle
+            iconColor = Color(0xFF648C80)
         }
 
         "prayer_rulings" -> {
             title = strings.navPrayerRulings
             subtitle = strings.prayerSubtitle
+            iconColor = Color(0xFF8B78A8)
         }
 
         else -> {
             title = strings.navQibla
             subtitle = strings.qiblaSubtitle
+            iconColor = Color(0xFF7187A8)
         }
     }
 
     YaqeenSectionCard(
         onClick = onClick,
         modifier = modifier
-            .height(104.dp)
+            .height(122.dp)
             .testTag("home_card_$sectionKey")
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(12.dp),
+                .padding(13.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.size(34.dp)
+                shape = RoundedCornerShape(12.dp),
+                color = iconColor.copy(alpha = 0.16f),
+                modifier = Modifier.size(39.dp)
             ) {
                 Box(
                     contentAlignment = Alignment.Center
                 ) {
                     when (sectionKey) {
                         "quran" -> Icon(
-                            Icons.AutoMirrored.Rounded.MenuBook,
+                            imageVector = Icons.AutoMirrored.Rounded.MenuBook,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
+                            tint = iconColor,
+                            modifier = Modifier.size(22.dp)
                         )
 
                         "adhkar" -> Icon(
@@ -802,28 +1071,30 @@ private fun HomeQuickSectionCard(
                                 id = R.drawable.ic_tasbih
                             ),
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
+                            tint = iconColor,
+                            modifier = Modifier.size(22.dp)
                         )
 
                         "prayer_rulings" -> Icon(
-                            Icons.Rounded.Mosque,
+                            imageVector = Icons.Rounded.Mosque,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
+                            tint = iconColor,
+                            modifier = Modifier.size(22.dp)
                         )
 
                         else -> Icon(
-                            Icons.Rounded.Explore,
+                            imageVector = Icons.Rounded.Explore,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
+                            tint = iconColor,
+                            modifier = Modifier.size(22.dp)
                         )
                     }
                 }
             }
 
-            Column {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleSmall,
