@@ -60,7 +60,9 @@ fun MushafImportFeature() {
     var selectedIndex by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(Unit) {
-        pages = loadMushaf(context)
+        pages = withContext(Dispatchers.IO) {
+            loadMushaf(context)
+        }
     }
 
     Column(
@@ -121,6 +123,7 @@ fun MushafImportFeature() {
                             downloading = true
                             progress = 0
                             error = null
+                            status = "جارٍ تجهيز التنزيل"
 
                             try {
                                 withContext(Dispatchers.IO) {
@@ -131,7 +134,10 @@ fun MushafImportFeature() {
                                     }
                                 }
 
-                                pages = loadMushaf(context)
+                                pages = withContext(Dispatchers.IO) {
+                                    loadMushaf(context)
+                                }
+
                                 status = "اكتمل تجهيز المصحف"
                             } catch (e: Exception) {
                                 error = e.message
@@ -158,7 +164,7 @@ fun MushafImportFeature() {
         }
     }
 
-    if (showReader && pages.isNotEmpty()) {
+    if (showReader && pages.size == 604) {
         Dialog(
             onDismissRequest = { showReader = false }
         ) {
@@ -228,7 +234,10 @@ private fun loadMushaf(context: Context): List<MushafPage> {
                 return@mapNotNull null
             }
 
-            val number = Regex("""__(\d{3})\.pdf$""", RegexOption.IGNORE_CASE)
+            val number = Regex(
+                """__(\d{3})\.pdf$""",
+                RegexOption.IGNORE_CASE
+            )
                 .find(file.name)
                 ?.groupValues
                 ?.get(1)
@@ -254,6 +263,9 @@ private suspend fun downloadAndInstallMushaf(
     val destination = File(context.filesDir, MUSHAF_FOLDER)
     val backup = File(context.filesDir, "yaqeen_mushaf_backup")
 
+    // إنشاء بصمة الملف خارج try حتى تكون متاحة عند التحقق منها.
+    val digest = MessageDigest.getInstance("SHA-256")
+
     temporaryFolder.deleteRecursively()
     zipFile.delete()
 
@@ -278,8 +290,6 @@ private suspend fun downloadAndInstallMushaf(
             val totalBytes = connection.contentLengthLong
             var downloaded = 0L
 
-            val digest = MessageDigest.getInstance("SHA-256")
-
             connection.inputStream.use { input ->
                 zipFile.outputStream().buffered().use { output ->
                     val buffer = ByteArray(64 * 1024)
@@ -298,7 +308,7 @@ private suspend fun downloadAndInstallMushaf(
                                 (downloaded * 75 / totalBytes).toInt()
 
                             onProgress(
-                                percentage,
+                                percentage.coerceIn(0, 75),
                                 "جارٍ تنزيل المصحف"
                             )
                         }
@@ -312,14 +322,16 @@ private suspend fun downloadAndInstallMushaf(
         onProgress(76, "التحقق من سلامة الملف")
 
         val actualHash = digest.digest()
-            .joinToString("") { "%02x".format(it) }
+            .joinToString("") { byte ->
+                "%02x".format(byte)
+            }
 
         check(actualHash.equals(MUSHAF_SHA256, true)) {
             "فشل التحقق من سلامة المصحف. أعد المحاولة."
         }
 
-        if (!temporaryFolder.mkdirs()) {
-            throw IllegalStateException("تعذر تجهيز مجلد المصحف.")
+        check(temporaryFolder.mkdirs()) {
+            "تعذر تجهيز مجلد المصحف."
         }
 
         onProgress(78, "جارٍ استخراج صفحات المصحف")
@@ -363,7 +375,7 @@ private suspend fun downloadAndInstallMushaf(
                     78 + (foundPages.size * 20 / 604)
 
                 onProgress(
-                    percentage,
+                    percentage.coerceIn(78, 98),
                     "استخراج الصفحات: ${foundPages.size} من 604"
                 )
             }
@@ -390,7 +402,10 @@ private suspend fun downloadAndInstallMushaf(
         }
 
         if (!temporaryFolder.renameTo(destination)) {
-            backup.renameTo(destination)
+            if (backup.exists()) {
+                backup.renameTo(destination)
+            }
+
             throw IllegalStateException("تعذر تثبيت صفحات المصحف.")
         }
 
@@ -439,8 +454,12 @@ private fun MushafPdfPage(
                             )
 
                             val bitmap = Bitmap.createBitmap(
-                                (pdfPage.width * scale).toInt().coerceAtLeast(1),
-                                (pdfPage.height * scale).toInt().coerceAtLeast(1),
+                                (pdfPage.width * scale)
+                                    .toInt()
+                                    .coerceAtLeast(1),
+                                (pdfPage.height * scale)
+                                    .toInt()
+                                    .coerceAtLeast(1),
                                 Bitmap.Config.ARGB_8888
                             )
 
