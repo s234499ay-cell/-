@@ -1,39 +1,40 @@
 package com.example
 
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.DrawerValue
+import androidx.compose.foundation.layout.weight
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AdminPanelSettings
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.rememberDrawerState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -46,16 +47,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -76,9 +77,8 @@ import com.example.localization.LocalAppStrings
 import com.example.localization.getStrings
 import com.example.model.AppLanguage
 import com.example.model.AppSection
+import com.example.model.ThemeMode
 import com.example.ui.YaqeenViewModel
-import com.example.ui.components.YaqeenDrawerContent
-import com.example.ui.components.YaqeenTopBar
 import com.example.ui.screens.AboutScreen
 import com.example.ui.screens.AdhkarScreen
 import com.example.ui.screens.AuthScreen
@@ -95,14 +95,12 @@ import com.example.ui.theme.YaqeenTheme
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AdminPanelSettings
-import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
         setContent {
             YaqeenAppRoot()
         }
@@ -114,6 +112,7 @@ private fun YaqeenAppRoot() {
     val context = LocalContext.current
     val appContext = context.applicationContext
     val scope = rememberCoroutineScope()
+
     val credentialManager = remember(context) {
         CredentialManager.create(context)
     }
@@ -165,6 +164,7 @@ private fun YaqeenAppRoot() {
         val dbId = appContext.getString(
             R.string.firestore_database_id
         )
+
         YaqeenFirestoreRepository(
             FirebaseFirestore.getInstance(dbId),
             Firebase.auth
@@ -201,7 +201,8 @@ private fun YaqeenAppRoot() {
         }
 
         val isArabicOrUrdu =
-            language == AppLanguage.AR || language == AppLanguage.UR
+            language == AppLanguage.AR ||
+                language == AppLanguage.UR
 
         YaqeenTheme(
             themeMode = themeMode,
@@ -245,18 +246,9 @@ private fun YaqeenAppRoot() {
                         )
                     }
 
-                    AnimatedVisibility(
-                        visible = showSplash,
-                        modifier = Modifier.fillMaxSize(),
-                        enter = fadeIn(
-                            animationSpec = tween(350)
-                        ),
-                        exit = fadeOut(
-                            animationSpec = tween(600)
-                        )
-                    ) {
-                        YaqeenSplashScreen()
-                    }
+                    AnimatedSplashVisibility(
+                        visible = showSplash
+                    )
                 }
             }
         }
@@ -264,24 +256,25 @@ private fun YaqeenAppRoot() {
 }
 
 @Composable
-private fun YaqeenSplashScreen() {
-    val transition = rememberInfiniteTransition(
-        label = "yaqeen_logo_animation"
-    )
-
-    val logoScale by transition.animateFloat(
-        initialValue = 0.96f,
-        targetValue = 1.04f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(
-                durationMillis = 1100,
-                easing = LinearEasing
-            ),
-            repeatMode = RepeatMode.Reverse
+private fun AnimatedSplashVisibility(
+    visible: Boolean
+) {
+    androidx.compose.animation.AnimatedVisibility(
+        visible = visible,
+        modifier = Modifier.fillMaxSize(),
+        enter = fadeIn(
+            animationSpec = tween(350)
         ),
-        label = "logo_scale"
-    )
+        exit = fadeOut(
+            animationSpec = tween(600)
+        )
+    ) {
+        YaqeenSplashScreen()
+    }
+}
 
+@Composable
+private fun YaqeenSplashScreen() {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -293,9 +286,7 @@ private fun YaqeenSplashScreen() {
                 id = R.drawable.yaqeen_logo
             ),
             contentDescription = "شعار يقين",
-            modifier = Modifier
-                .size(260.dp)
-                .scale(logoScale)
+            modifier = Modifier.size(260.dp)
         )
     }
 }
@@ -310,11 +301,8 @@ private fun YaqeenMainShell(
 ) {
     val strings = LocalAppStrings.current
     val reduceMotion = LocalReduceMotion.current
-    val scope = rememberCoroutineScope()
-    val drawerState = rememberDrawerState(
-        initialValue = DrawerValue.Closed
-    )
     val navController = rememberNavController()
+
     val snackbarHostState = remember {
         SnackbarHostState()
     }
@@ -339,6 +327,7 @@ private fun YaqeenMainShell(
 
     LaunchedEffect(statusMessage) {
         val msg = statusMessage
+
         if (!msg.isNullOrBlank()) {
             snackbarHostState.showSnackbar(msg)
             vm.clearStatusMessage()
@@ -346,6 +335,7 @@ private fun YaqeenMainShell(
     }
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
+
     val currentRoute = navBackStackEntry?.destination?.route
         ?: AppSection.HOME.route
 
@@ -356,10 +346,6 @@ private fun YaqeenMainShell(
     }
 
     fun navigateToSection(section: AppSection) {
-        scope.launch {
-            drawerState.close()
-        }
-
         if (currentRoute == section.route) return
 
         navController.navigate(section.route) {
@@ -372,10 +358,6 @@ private fun YaqeenMainShell(
     }
 
     fun navigateHome() {
-        scope.launch {
-            drawerState.close()
-        }
-
         navController.navigate(AppSection.HOME.route) {
             popUpTo(navController.graph.findStartDestination().id) {
                 inclusive = false
@@ -384,12 +366,14 @@ private fun YaqeenMainShell(
         }
     }
 
-    if (drawerState.isOpen) {
-        BackHandler {
-            scope.launch {
-                drawerState.close()
-            }
+    fun toggleTheme() {
+        val nextMode = if (themeMode == ThemeMode.DARK) {
+            ThemeMode.LIGHT
+        } else {
+            ThemeMode.DARK
         }
+
+        vm.setThemeMode(nextMode)
     }
 
     val sectionTitle = when (currentSection) {
@@ -405,271 +389,295 @@ private fun YaqeenMainShell(
         AppSection.OWNER_STUDIO -> strings.navOwnerStudio
     }
 
-    val isDrawerShowing =
-        drawerState.isOpen ||
-            drawerState.targetValue == DrawerValue.Open
-
-    val contentBlurModifier =
-        if (
-            isDrawerShowing &&
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-        ) {
-            Modifier.blur(12.dp)
-        } else {
-            Modifier
-        }
-
-    ModalNavigationDrawer(
-        drawerState = drawerState,
-        scrimColor = Color.Black.copy(alpha = 0.45f),
-        drawerContent = {
-            YaqeenDrawerContent(
-                currentSection = currentSection,
-                displayName = userProfile?.displayName
-                    ?.ifBlank { fallbackName }
-                    ?: fallbackName,
-                isGuest = vm.isGuest,
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackbarHostState
+            )
+        },
+        topBar = {
+            YaqeenAppTopBar(
+                title = sectionTitle,
+                isHome = currentSection == AppSection.HOME,
+                isSettings = currentSection == AppSection.SETTINGS,
                 isOwner = isOwner,
-                onNavigate = ::navigateToSection,
-                onSignInClick = {
-                    scope.launch {
-                        drawerState.close()
+                isOwnerStudio = currentSection == AppSection.OWNER_STUDIO,
+                isDarkMode = themeMode == ThemeMode.DARK,
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navigateHome()
                     }
-                    onRequireSignIn()
                 },
-                onSignOutClick = {
-                    scope.launch {
-                        drawerState.close()
-                    }
-                    onSignOut()
+                onOpenSettings = {
+                    navigateToSection(AppSection.SETTINGS)
+                },
+                onToggleTheme = ::toggleTheme,
+                onOpenOwnerStudio = {
+                    navigateToSection(AppSection.OWNER_STUDIO)
                 }
             )
         }
-    ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            Scaffold(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .then(contentBlurModifier),
-                containerColor = MaterialTheme.colorScheme.background,
-                contentWindowInsets = WindowInsets(0, 0, 0, 0),
-                snackbarHost = {
-                    SnackbarHost(
-                        hostState = snackbarHostState
-                    )
-                },
-                topBar = {
-                    YaqeenTopBar(
-                        title = sectionTitle,
-                        onOpenDrawer = {
-                            scope.launch {
-                                drawerState.open()
-                            }
-                        },
-                        trailingAction =
-                            if (
-                                isOwner &&
-                                currentSection != AppSection.OWNER_STUDIO
-                            ) {
-                                {
-                                    IconButton(
-                                        onClick = {
-                                            navigateToSection(
-                                                AppSection.OWNER_STUDIO
-                                            )
-                                        },
-                                        modifier = Modifier.testTag(
-                                            "topbar_owner_studio"
-                                        )
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.AdminPanelSettings,
-                                            contentDescription = strings.navOwnerStudio,
-                                            tint = MaterialTheme.colorScheme.primary
-                                        )
-                                    }
-                                }
-                            } else null
+    ) { innerPadding ->
+
+        NavHost(
+            navController = navController,
+            startDestination = AppSection.HOME.route,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            enterTransition = {
+                if (reduceMotion) {
+                    EnterTransition.None
+                } else {
+                    fadeIn(
+                        animationSpec = tween(220)
                     )
                 }
-            ) { innerPadding ->
-                NavHost(
-                    navController = navController,
-                    startDestination = AppSection.HOME.route,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
-                    enterTransition = {
-                        if (reduceMotion) {
-                            EnterTransition.None
-                        } else {
-                            fadeIn(
-                                animationSpec = tween(220)
-                            )
-                        }
-                    },
-                    exitTransition = {
-                        if (reduceMotion) {
-                            ExitTransition.None
-                        } else {
-                            fadeOut(
-                                animationSpec = tween(180)
-                            )
-                        }
-                    }
-                ) {
-                    composable(AppSection.HOME.route) {
-                        HomeScreen(
-                            homeConfig = homeConfig,
-                            featuredItems = featuredItems,
-                            selectedCity = selectedCity,
-                            isOwner = isOwner,
-                            onNavigateSection = ::navigateToSection,
-                            onSaveHomeConfig = vm::saveHomeConfig,
-                            onSaveFeaturedItem = vm::saveFeaturedItem,
-                            onDeleteFeaturedItem = vm::deleteFeaturedItem
-                        )
-                    }
-
-                    composable(AppSection.QURAN.route) {
-                        QuranScreen(
-                            quranCatalog = quranCatalog,
-                            isOwner = isOwner,
-                            onSaveQuranItem = vm::saveQuranItem,
-                            onDeleteQuranItem = vm::deleteQuranItem
-                        )
-                    }
-
-                    composable(AppSection.ADHKAR.route) {
-                        AdhkarScreen(
-                            categories = dhikrCategories,
-                            subcategories = dhikrSubcategories,
-                            items = dhikrItems,
-                            counts = dhikrCounts,
-                            isOwner = isOwner,
-                            onNavigateHome = ::navigateHome,
-                            onIncrementCount = vm::incrementDhikrCount,
-                            onResetCount = vm::resetDhikrCount,
-                            onSaveCategory = vm::saveDhikrCategory,
-                            onDeleteCategory = vm::deleteDhikrCategory,
-                            onSaveSubcategory = vm::saveDhikrSubcategory,
-                            onDeleteSubcategory = vm::deleteDhikrSubcategory,
-                            onSaveDhikr = vm::saveDhikrItem,
-                            onDeleteDhikr = vm::deleteDhikrItem
-                        )
-                    }
-
-                    composable(AppSection.PRAYER_RULINGS.route) {
-                        PrayerRulingsScreen(
-                            rulings = prayerRulings,
-                            isOwner = isOwner,
-                            onNavigateHome = ::navigateHome,
-                            onSaveRuling = vm::savePrayerRuling,
-                            onDeleteRuling = vm::deletePrayerRuling
-                        )
-                    }
-
-                    composable(AppSection.QIBLA.route) {
-                        QiblaScreen(
-                            selectedCity = selectedCity,
-                            onSelectCity = vm::selectCity,
-                            onCustomCoordinates = vm::setCustomCoordinates
-                        )
-                    }
-
-                    composable(AppSection.SETTINGS.route) {
-                        SettingsScreen(
-                            themeMode = themeMode,
-                            notificationPrefs = notificationPrefs,
-                            selectedCity = selectedCity,
-                            onNavigateHome = ::navigateHome,
-                            onLanguageSelected = vm::setLanguage,
-                            onThemeModeSelected = vm::setThemeMode,
-                            onUpdateNotificationPrefs = vm::updateNotificationPrefs
-                        )
-                    }
-
-                    composable(AppSection.PROFILE.route) {
-                        ProfileScreen(
-                            userProfile = userProfile,
-                            fallbackName = fallbackName,
-                            fallbackEmail = fallbackEmail,
-                            isGuest = vm.isGuest,
-                            isOwner = isOwner,
-                            onNavigateHome = ::navigateHome,
-                            onEditProfile = {
-                                navigateToSection(AppSection.EDIT_PROFILE)
-                            },
-                            onOpenOwnerStudio = {
-                                navigateToSection(AppSection.OWNER_STUDIO)
-                            },
-                            onSignInClick = onRequireSignIn,
-                            onSignOutClick = onSignOut
-                        )
-                    }
-
-                    composable(AppSection.EDIT_PROFILE.route) {
-                        EditProfileScreen(
-                            userProfile = userProfile,
-                            fallbackName = fallbackName,
-                            isGuest = vm.isGuest,
-                            onNavigateHome = ::navigateHome,
-                            onNavigateProfile = {
-                                navigateToSection(AppSection.PROFILE)
-                            },
-                            onSaveProfile = { displayName, bio, city ->
-                                vm.saveProfile(
-                                    displayName,
-                                    bio,
-                                    city,
-                                    strings.savedSuccess
-                                )
-                            },
-                            onSignInClick = onRequireSignIn
-                        )
-                    }
-
-                    composable(AppSection.ABOUT.route) {
-                        AboutScreen(
-                            aboutConfig = aboutConfig,
-                            isOwner = isOwner,
-                            onNavigateHome = ::navigateHome,
-                            onSaveAboutConfig = vm::saveAboutConfig
-                        )
-                    }
-
-                    composable(AppSection.OWNER_STUDIO.route) {
-                        OwnerStudioScreen(
-                            isOwner = isOwner,
-                            homeConfig = homeConfig,
-                            translations = translations,
-                            mediaItems = mediaItems,
-                            onNavigateHome = ::navigateHome,
-                            onNavigateSection = ::navigateToSection,
-                            onSaveHomeConfig = vm::saveHomeConfig,
-                            onSaveTranslation = vm::saveTranslation,
-                            onDeleteTranslation = vm::deleteTranslation,
-                            onSaveMediaItem = vm::saveMediaItem,
-                            onDeleteMediaItem = vm::deleteMediaItem
-                        )
-                    }
+            },
+            exitTransition = {
+                if (reduceMotion) {
+                    ExitTransition.None
+                } else {
+                    fadeOut(
+                        animationSpec = tween(180)
+                    )
                 }
             }
+        ) {
+            composable(AppSection.HOME.route) {
+                HomeScreen(
+                    homeConfig = homeConfig,
+                    featuredItems = featuredItems,
+                    selectedCity = selectedCity,
+                    isOwner = isOwner,
+                    onNavigateSection = ::navigateToSection,
+                    onSaveHomeConfig = vm::saveHomeConfig,
+                    onSaveFeaturedItem = vm::saveFeaturedItem,
+                    onDeleteFeaturedItem = vm::deleteFeaturedItem
+                )
+            }
 
-            if (isDrawerShowing) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Transparent)
-                        .pointerInput(Unit) {
-                            detectTapGestures {
-                                scope.launch {
-                                    drawerState.close()
-                                }
-                            }
-                        }
+            composable(AppSection.QURAN.route) {
+                QuranScreen(
+                    quranCatalog = quranCatalog,
+                    isOwner = isOwner,
+                    onSaveQuranItem = vm::saveQuranItem,
+                    onDeleteQuranItem = vm::deleteQuranItem
+                )
+            }
+
+            composable(AppSection.ADHKAR.route) {
+                AdhkarScreen(
+                    categories = dhikrCategories,
+                    subcategories = dhikrSubcategories,
+                    items = dhikrItems,
+                    counts = dhikrCounts,
+                    isOwner = isOwner,
+                    onNavigateHome = ::navigateHome,
+                    onIncrementCount = vm::incrementDhikrCount,
+                    onResetCount = vm::resetDhikrCount,
+                    onSaveCategory = vm::saveDhikrCategory,
+                    onDeleteCategory = vm::deleteDhikrCategory,
+                    onSaveSubcategory = vm::saveDhikrSubcategory,
+                    onDeleteSubcategory = vm::deleteDhikrSubcategory,
+                    onSaveDhikr = vm::saveDhikrItem,
+                    onDeleteDhikr = vm::deleteDhikrItem
+                )
+            }
+
+            composable(AppSection.PRAYER_RULINGS.route) {
+                PrayerRulingsScreen(
+                    rulings = prayerRulings,
+                    isOwner = isOwner,
+                    onNavigateHome = ::navigateHome,
+                    onSaveRuling = vm::savePrayerRuling,
+                    onDeleteRuling = vm::deletePrayerRuling
+                )
+            }
+
+            composable(AppSection.QIBLA.route) {
+                QiblaScreen(
+                    selectedCity = selectedCity,
+                    onSelectCity = vm::selectCity,
+                    onCustomCoordinates = vm::setCustomCoordinates
+                )
+            }
+
+            composable(AppSection.SETTINGS.route) {
+                SettingsScreen(
+                    themeMode = themeMode,
+                    notificationPrefs = notificationPrefs,
+                    selectedCity = selectedCity,
+                    onNavigateHome = ::navigateHome,
+                    onLanguageSelected = vm::setLanguage,
+                    onThemeModeSelected = vm::setThemeMode,
+                    onUpdateNotificationPrefs = vm::updateNotificationPrefs
+                )
+            }
+
+            composable(AppSection.PROFILE.route) {
+                ProfileScreen(
+                    userProfile = userProfile,
+                    fallbackName = fallbackName,
+                    fallbackEmail = fallbackEmail,
+                    isGuest = vm.isGuest,
+                    isOwner = isOwner,
+                    onNavigateHome = ::navigateHome,
+                    onEditProfile = {
+                        navigateToSection(AppSection.EDIT_PROFILE)
+                    },
+                    onOpenOwnerStudio = {
+                        navigateToSection(AppSection.OWNER_STUDIO)
+                    },
+                    onSignInClick = onRequireSignIn,
+                    onSignOutClick = onSignOut
+                )
+            }
+
+            composable(AppSection.EDIT_PROFILE.route) {
+                EditProfileScreen(
+                    userProfile = userProfile,
+                    fallbackName = fallbackName,
+                    isGuest = vm.isGuest,
+                    onNavigateHome = ::navigateHome,
+                    onNavigateProfile = {
+                        navigateToSection(AppSection.PROFILE)
+                    },
+                    onSaveProfile = { displayName, bio, city ->
+                        vm.saveProfile(
+                            displayName,
+                            bio,
+                            city,
+                            strings.savedSuccess
+                        )
+                    },
+                    onSignInClick = onRequireSignIn
+                )
+            }
+
+            composable(AppSection.ABOUT.route) {
+                AboutScreen(
+                    aboutConfig = aboutConfig,
+                    isOwner = isOwner,
+                    onNavigateHome = ::navigateHome,
+                    onSaveAboutConfig = vm::saveAboutConfig
+                )
+            }
+
+            composable(AppSection.OWNER_STUDIO.route) {
+                OwnerStudioScreen(
+                    isOwner = isOwner,
+                    homeConfig = homeConfig,
+                    translations = translations,
+                    mediaItems = mediaItems,
+                    onNavigateHome = ::navigateHome,
+                    onNavigateSection = ::navigateToSection,
+                    onSaveHomeConfig = vm::saveHomeConfig,
+                    onSaveTranslation = vm::saveTranslation,
+                    onDeleteTranslation = vm::deleteTranslation,
+                    onSaveMediaItem = vm::saveMediaItem,
+                    onDeleteMediaItem = vm::deleteMediaItem
                 )
             }
         }
     }
-} 
+}
+
+@Composable
+private fun YaqeenAppTopBar(
+    title: String,
+    isHome: Boolean,
+    isSettings: Boolean,
+    isOwner: Boolean,
+    isOwnerStudio: Boolean,
+    isDarkMode: Boolean,
+    onBack: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onToggleTheme: () -> Unit,
+    onOpenOwnerStudio: () -> Unit
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 2.dp
+    ) {
+        Row(
+            modifier = Modifier
+                .height(64.dp)
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (!isHome) {
+                IconButton(
+                    onClick = onBack
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.ArrowBack,
+                        contentDescription = stringsBackLabel(),
+                        tint = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+
+            Text(
+                text = title,
+                modifier = Modifier.weight(1f),
+                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            if (!isSettings) {
+                IconButton(
+                    onClick = onOpenSettings,
+                    modifier = Modifier.testTag("topbar_settings")
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Settings,
+                        contentDescription = "الإعدادات",
+                        tint = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+
+            IconButton(
+                onClick = onToggleTheme,
+                modifier = Modifier.testTag("topbar_theme_toggle")
+            ) {
+                Icon(
+                    imageVector = if (isDarkMode) {
+                        Icons.Rounded.LightMode
+                    } else {
+                        Icons.Rounded.DarkMode
+                    },
+                    contentDescription = if (isDarkMode) {
+                        "تفعيل الوضع الفاتح"
+                    } else {
+                        "تفعيل الوضع الداكن"
+                    },
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+
+            if (isOwner && !isOwnerStudio) {
+                IconButton(
+                    onClick = onOpenOwnerStudio,
+                    modifier = Modifier.testTag("topbar_owner_studio")
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.AdminPanelSettings,
+                        contentDescription = "استوديو المالك",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun stringsBackLabel(): String = "رجوع"
