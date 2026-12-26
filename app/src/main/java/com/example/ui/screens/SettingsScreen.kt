@@ -47,13 +47,11 @@ import androidx.compose.ui.unit.dp
 import com.example.localization.LocalAppLanguage
 import com.example.localization.LocalAppStrings
 import com.example.model.AppLanguage
-import com.example.model.BreadcrumbNode
 import com.example.model.CityOption
 import com.example.model.NotificationPreferences
 import com.example.model.ThemeMode
 import com.example.notifications.NotificationScheduler
 import com.example.notifications.PrayerAlarmReceiver
-import com.example.ui.components.YaqeenBreadcrumbs
 import com.example.ui.components.YaqeenDropdown
 import com.example.ui.components.YaqeenSectionCard
 import com.example.ui.components.YaqeenSwitchRow
@@ -104,12 +102,6 @@ fun SettingsScreen(
         modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        YaqeenBreadcrumbs(
-            nodes = listOf(BreadcrumbNode("settings", strings.navSettings)),
-            onHomeClick = onNavigateHome,
-            modifier = Modifier.widthIn(max = 680.dp)
-        )
-
         Column(
             modifier = Modifier
                 .widthIn(max = 680.dp)
@@ -119,7 +111,6 @@ fun SettingsScreen(
                 .navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Group 1: Appearance & Language (§4, §5, §18)
             Text(
                 text = strings.appearanceGroup,
                 style = MaterialTheme.typography.titleSmall,
@@ -169,7 +160,6 @@ fun SettingsScreen(
                 }
             }
 
-            // Group 2: Notifications (§17, §18)
             Text(
                 text = strings.notificationsGroup,
                 style = MaterialTheme.typography.titleSmall,
@@ -177,7 +167,6 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.primary
             )
 
-            // Notification permission status banner
             Surface(
                 shape = RoundedCornerShape(14.dp),
                 color = if (hasNotifPermission) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
@@ -216,7 +205,6 @@ fun SettingsScreen(
 
             YaqeenSectionCard(modifier = Modifier.fillMaxWidth()) {
                 Column {
-                    // 1. Persistent Ongoing Notification
                     YaqeenSwitchRow(
                         title = strings.notifPersistentTitle,
                         subtitle = strings.notifPersistentDesc,
@@ -229,7 +217,6 @@ fun SettingsScreen(
                     )
                     HorizontalDivider(color = yaqeenColors.border)
 
-                    // 2. Pre-Prayer Voice Alert
                     YaqeenSwitchRow(
                         title = strings.notifPrePrayerTitle,
                         subtitle = strings.notifPrePrayerDesc,
@@ -272,7 +259,6 @@ fun SettingsScreen(
                     }
                     HorizontalDivider(color = yaqeenColors.border)
 
-                    // 3. Adhan (+ Fajr special phrase)
                     YaqeenSwitchRow(
                         title = strings.notifAdhanTitle,
                         subtitle = strings.notifAdhanDesc,
@@ -314,7 +300,6 @@ fun SettingsScreen(
                     }
                     HorizontalDivider(color = yaqeenColors.border)
 
-                    // 4. Salawat Reminder
                     YaqeenSwitchRow(
                         title = strings.notifSalawatTitle,
                         subtitle = strings.notifSalawatDesc,
@@ -357,7 +342,6 @@ fun SettingsScreen(
                     }
                     HorizontalDivider(color = yaqeenColors.border)
 
-                    // 5. Iqamah Reminder
                     YaqeenSwitchRow(
                         title = strings.notifIqamahTitle,
                         subtitle = strings.notifIqamahDesc,
@@ -400,7 +384,6 @@ fun SettingsScreen(
                     }
                     HorizontalDivider(color = yaqeenColors.border)
 
-                    // 6. Adhkar Reminders (Morning/Evening + Post-Prayer strictly +20 min after Adhan)
                     YaqeenSwitchRow(
                         title = strings.notifAdhkarMorningEveningTitle,
                         checked = notificationPrefs.adhkarMorningEveningEnabled,
