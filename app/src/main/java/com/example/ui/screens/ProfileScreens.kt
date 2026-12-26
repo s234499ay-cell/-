@@ -4,7 +4,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -42,9 +41,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.localization.LocalAppStrings
-import com.example.model.BreadcrumbNode
 import com.example.model.UserProfile
-import com.example.ui.components.YaqeenBreadcrumbs
 import com.example.ui.components.YaqeenSectionCard
 import com.example.ui.theme.LocalYaqeenColors
 
@@ -71,12 +68,6 @@ fun ProfileScreen(
         modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        YaqeenBreadcrumbs(
-            nodes = listOf(BreadcrumbNode("profile", strings.navProfile)),
-            onHomeClick = onNavigateHome,
-            modifier = Modifier.widthIn(max = 680.dp)
-        )
-
         Column(
             modifier = Modifier
                 .widthIn(max = 680.dp)
@@ -237,15 +228,6 @@ fun EditProfileScreen(
         modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        YaqeenBreadcrumbs(
-            nodes = listOf(
-                BreadcrumbNode("profile", strings.navProfile, onClick = onNavigateProfile),
-                BreadcrumbNode("edit_profile", strings.navEditProfile)
-            ),
-            onHomeClick = onNavigateHome,
-            modifier = Modifier.widthIn(max = 680.dp)
-        )
-
         Column(
             modifier = Modifier
                 .widthIn(max = 680.dp)
