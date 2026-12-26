@@ -51,9 +51,7 @@ import com.example.localization.LocalAppStrings
 import com.example.model.AppConfig
 import com.example.model.AppSection
 import com.example.model.AppTranslationOverride
-import com.example.model.BreadcrumbNode
 import com.example.model.MediaItem
-import com.example.ui.components.YaqeenBreadcrumbs
 import com.example.ui.components.YaqeenDropdown
 import com.example.ui.components.YaqeenManagedImage
 import com.example.ui.components.YaqeenSectionCard
@@ -90,12 +88,6 @@ fun OwnerStudioScreen(
         modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        YaqeenBreadcrumbs(
-            nodes = listOf(BreadcrumbNode("owner_studio", strings.navOwnerStudio)),
-            onHomeClick = onNavigateHome,
-            modifier = Modifier.widthIn(max = 680.dp)
-        )
-
         if (!isOwner) {
             Text(
                 text = strings.ownerOnlyNotice,
@@ -161,7 +153,7 @@ fun OwnerStudioScreen(
                 }
             }
 
-            // Section Visibility & Ordering (§7, §10, Owner Doc #7/#8)
+            // Section Visibility & Ordering
             Text(
                 text = strings.manageHomeContent,
                 style = MaterialTheme.typography.titleMedium,
@@ -189,7 +181,11 @@ fun OwnerStudioScreen(
                                     onSaveHomeConfig(homeConfig.copy(sectionOrder = mutable))
                                 }
                             ) {
-                                Icon(Icons.Rounded.ArrowUpward, contentDescription = strings.moveUp, modifier = Modifier.size(18.dp))
+                                Icon(
+                                    Icons.Rounded.ArrowUpward,
+                                    contentDescription = strings.moveUp,
+                                    modifier = Modifier.size(18.dp)
+                                )
                             }
                             IconButton(
                                 enabled = idx < currentOrder.lastIndex,
@@ -201,7 +197,11 @@ fun OwnerStudioScreen(
                                     onSaveHomeConfig(homeConfig.copy(sectionOrder = mutable))
                                 }
                             ) {
-                                Icon(Icons.Rounded.ArrowDownward, contentDescription = strings.moveDown, modifier = Modifier.size(18.dp))
+                                Icon(
+                                    Icons.Rounded.ArrowDownward,
+                                    contentDescription = strings.moveDown,
+                                    modifier = Modifier.size(18.dp)
+                                )
                             }
                             Box(modifier = Modifier.weight(1f)) {
                                 YaqeenSwitchRow(
@@ -213,7 +213,9 @@ fun OwnerStudioScreen(
                                         } else {
                                             (homeConfig.hiddenSections + key).distinct()
                                         }
-                                        onSaveHomeConfig(homeConfig.copy(hiddenSections = updatedHidden))
+                                        onSaveHomeConfig(
+                                            homeConfig.copy(hiddenSections = updatedHidden)
+                                        )
                                     }
                                 )
                             }
@@ -225,9 +227,12 @@ fun OwnerStudioScreen(
                 }
             }
 
-            // Home Banner & General Announcement Card (Owner Doc #6, #9, #12)
+            // Home Banner & General Announcement Card
             YaqeenSectionCard(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -243,7 +248,11 @@ fun OwnerStudioScreen(
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.testTag("owner_edit_banner_btn")
                         ) {
-                            Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(
+                                Icons.Rounded.Edit,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
                             Spacer(Modifier.width(4.dp))
                             Text(strings.editAction)
                         }
@@ -266,7 +275,7 @@ fun OwnerStudioScreen(
                 }
             }
 
-            // Quick jump buttons to manage section content directly (#1-#5, #11)
+            // Quick jump buttons
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -275,12 +284,16 @@ fun OwnerStudioScreen(
                     onClick = { onNavigateSection(AppSection.ADHKAR) },
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.weight(1f)
-                ) { Text(strings.navAdhkar) }
+                ) {
+                    Text(strings.navAdhkar)
+                }
                 Button(
                     onClick = { onNavigateSection(AppSection.PRAYER_RULINGS) },
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.weight(1f)
-                ) { Text(strings.navPrayerRulings) }
+                ) {
+                    Text(strings.navPrayerRulings)
+                }
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -290,15 +303,19 @@ fun OwnerStudioScreen(
                     onClick = { onNavigateSection(AppSection.QURAN) },
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.weight(1f)
-                ) { Text(strings.navQuran) }
+                ) {
+                    Text(strings.navQuran)
+                }
                 OutlinedButton(
                     onClick = { onNavigateSection(AppSection.ABOUT) },
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.weight(1f)
-                ) { Text(strings.navAbout) }
+                ) {
+                    Text(strings.navAbout)
+                }
             }
 
-            // Images & Media Management (Owner Doc #9)
+            // Images & Media Management
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -315,7 +332,11 @@ fun OwnerStudioScreen(
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.testTag("owner_add_media_btn")
                 ) {
-                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(
+                        Icons.Rounded.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
                     Spacer(Modifier.width(4.dp))
                     Text(strings.addAction)
                 }
@@ -349,16 +370,25 @@ fun OwnerStudioScreen(
                             )
                         }
                         IconButton(onClick = { editingMedia = media }) {
-                            Icon(Icons.Rounded.Edit, contentDescription = strings.editAction, modifier = Modifier.size(18.dp))
+                            Icon(
+                                Icons.Rounded.Edit,
+                                contentDescription = strings.editAction,
+                                modifier = Modifier.size(18.dp)
+                            )
                         }
                         IconButton(onClick = { onDeleteMediaItem(media.id) }) {
-                            Icon(Icons.Rounded.Delete, contentDescription = strings.deleteAction, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
+                            Icon(
+                                Icons.Rounded.Delete,
+                                contentDescription = strings.deleteAction,
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(18.dp)
+                            )
                         }
                     }
                 }
             }
 
-            // Translations Management (§4, Owner Doc #10)
+            // Translations Management
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -375,7 +405,11 @@ fun OwnerStudioScreen(
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.testTag("owner_add_translation_btn")
                 ) {
-                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(
+                        Icons.Rounded.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
                     Spacer(Modifier.width(4.dp))
                     Text(strings.addAction)
                 }
@@ -388,15 +422,34 @@ fun OwnerStudioScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(t.translationKey, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                            Text(
+                                t.translationKey,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold
+                            )
                             Text("AR: ${t.ar}", style = MaterialTheme.typography.bodySmall)
-                            if (t.en.isNotBlank()) Text("EN: ${t.en}", style = MaterialTheme.typography.bodySmall, color = yaqeenColors.secondaryText)
+                            if (t.en.isNotBlank()) {
+                                Text(
+                                    "EN: ${t.en}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = yaqeenColors.secondaryText
+                                )
+                            }
                         }
                         IconButton(onClick = { editingTranslation = t }) {
-                            Icon(Icons.Rounded.Edit, contentDescription = strings.editAction, modifier = Modifier.size(18.dp))
+                            Icon(
+                                Icons.Rounded.Edit,
+                                contentDescription = strings.editAction,
+                                modifier = Modifier.size(18.dp)
+                            )
                         }
                         IconButton(onClick = { onDeleteTranslation(t.id) }) {
-                            Icon(Icons.Rounded.Delete, contentDescription = strings.deleteAction, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
+                            Icon(
+                                Icons.Rounded.Delete,
+                                contentDescription = strings.deleteAction,
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(18.dp)
+                            )
                         }
                     }
                 }
@@ -405,8 +458,12 @@ fun OwnerStudioScreen(
     }
 
     if (showEditBannerDialog) {
-        var heroImageUrl by remember(homeConfig) { mutableStateOf(homeConfig.heroImageUrl) }
-        var announcement by remember(homeConfig) { mutableStateOf(homeConfig.announcementText) }
+        var heroImageUrl by remember(homeConfig) {
+            mutableStateOf(homeConfig.heroImageUrl)
+        }
+        var announcement by remember(homeConfig) {
+            mutableStateOf(homeConfig.announcementText)
+        }
         AlertDialog(
             onDismissRequest = { showEditBannerDialog = false },
             title = { Text(strings.heroBannerLabel) },
@@ -416,13 +473,25 @@ fun OwnerStudioScreen(
                         value = heroImageUrl,
                         onValueChange = { heroImageUrl = it },
                         label = { Text(strings.imageUrlLabel) },
-                        placeholder = { Text("https://... or asset://img_home_banner") },
+                        placeholder = {
+                            Text("https://... or asset://img_home_banner")
+                        },
                         modifier = Modifier.fillMaxWidth()
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        TextButton(onClick = { heroImageUrl = "asset://img_home_banner" }) { Text("Banner") }
-                        TextButton(onClick = { heroImageUrl = "asset://img_yaqeen_icon" }) { Text("Emblem") }
-                        TextButton(onClick = { heroImageUrl = "" }) { Text(strings.deleteAction) }
+                        TextButton(
+                            onClick = { heroImageUrl = "asset://img_home_banner" }
+                        ) {
+                            Text("Banner")
+                        }
+                        TextButton(
+                            onClick = { heroImageUrl = "asset://img_yaqeen_icon" }
+                        ) {
+                            Text("Emblem")
+                        }
+                        TextButton(onClick = { heroImageUrl = "" }) {
+                            Text(strings.deleteAction)
+                        }
                     }
                     OutlinedTextField(
                         value = announcement,
@@ -441,41 +510,70 @@ fun OwnerStudioScreen(
                         )
                     )
                     showEditBannerDialog = false
-                }) { Text(strings.saveChanges) }
+                }) {
+                    Text(strings.saveChanges)
+                }
             },
             dismissButton = {
-                TextButton(onClick = { showEditBannerDialog = false }) { Text(strings.cancelAction) }
+                TextButton(onClick = { showEditBannerDialog = false }) {
+                    Text(strings.cancelAction)
+                }
             }
         )
     }
 
-    val mediaTarget = editingMedia ?: if (creatingMedia) MediaItem(imageUrl = "asset://img_home_banner") else null
+    val mediaTarget = editingMedia ?: if (creatingMedia) {
+        MediaItem(imageUrl = "asset://img_home_banner")
+    } else {
+        null
+    }
+
     if (mediaTarget != null) {
         var titleAr by remember(mediaTarget) { mutableStateOf(mediaTarget.titleAr) }
         var titleEn by remember(mediaTarget) { mutableStateOf(mediaTarget.titleEn) }
         var imageUrl by remember(mediaTarget) { mutableStateOf(mediaTarget.imageUrl) }
-        var sectionKey by remember(mediaTarget) { mutableStateOf(mediaTarget.sectionKey.ifBlank { "home" }) }
+        var sectionKey by remember(mediaTarget) {
+            mutableStateOf(mediaTarget.sectionKey.ifBlank { "home" })
+        }
         var visible by remember(mediaTarget) { mutableStateOf(mediaTarget.visible) }
         val sections = listOf("home", "featured", "quran", "about", "general")
 
         AlertDialog(
-            onDismissRequest = { editingMedia = null; creatingMedia = false },
+            onDismissRequest = {
+                editingMedia = null
+                creatingMedia = false
+            },
             title = { Text(strings.manageImages) },
             text = {
                 Column(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    OutlinedTextField(value = titleAr, onValueChange = { titleAr = it }, label = { Text(strings.titleArLabel) }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = titleEn, onValueChange = { titleEn = it }, label = { Text(strings.titleEnLabel) }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(
+                        value = titleAr,
+                        onValueChange = { titleAr = it },
+                        label = { Text(strings.titleArLabel) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = titleEn,
+                        onValueChange = { titleEn = it },
+                        label = { Text(strings.titleEnLabel) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
                     OutlinedTextField(
                         value = imageUrl,
                         onValueChange = { imageUrl = it },
                         label = { Text(strings.imageUrlLabel) },
-                        placeholder = { Text("https://... or asset://img_home_banner") },
+                        placeholder = {
+                            Text("https://... or asset://img_home_banner")
+                        },
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Text(strings.imageSectionLabel, style = MaterialTheme.typography.labelMedium)
+                    Text(
+                        strings.imageSectionLabel,
+                        style = MaterialTheme.typography.labelMedium
+                    )
                     YaqeenDropdown(
                         selectedItem = sectionKey,
                         items = sections,
@@ -490,7 +588,9 @@ fun OwnerStudioScreen(
                 }
             },
             confirmButton = {
-                val urlOk = imageUrl.trim().startsWith("https://") || imageUrl.trim().startsWith("asset://")
+                val urlOk = imageUrl.trim().startsWith("https://") ||
+                    imageUrl.trim().startsWith("asset://")
+
                 Button(
                     enabled = titleAr.isNotBlank() && urlOk,
                     onClick = {
@@ -501,45 +601,105 @@ fun OwnerStudioScreen(
                                 imageUrl = imageUrl.trim(),
                                 sectionKey = sectionKey,
                                 visible = visible,
-                                sortOrder = if (mediaTarget.id.isBlank()) (mediaItems.size + 1).toLong() else mediaTarget.sortOrder
+                                sortOrder = if (mediaTarget.id.isBlank()) {
+                                    (mediaItems.size + 1).toLong()
+                                } else {
+                                    mediaTarget.sortOrder
+                                }
                             )
                         )
                         editingMedia = null
                         creatingMedia = false
                     }
-                ) { Text(strings.saveChanges) }
+                ) {
+                    Text(strings.saveChanges)
+                }
             },
             dismissButton = {
-                TextButton(onClick = { editingMedia = null; creatingMedia = false }) { Text(strings.cancelAction) }
+                TextButton(
+                    onClick = {
+                        editingMedia = null
+                        creatingMedia = false
+                    }
+                ) {
+                    Text(strings.cancelAction)
+                }
             }
         )
     }
 
-    val translationTarget = editingTranslation ?: if (creatingTranslation) AppTranslationOverride(translationKey = "app_tagline") else null
+    val translationTarget = editingTranslation ?: if (creatingTranslation) {
+        AppTranslationOverride(translationKey = "app_tagline")
+    } else {
+        null
+    }
+
     if (translationTarget != null) {
-        var key by remember(translationTarget) { mutableStateOf(translationTarget.translationKey) }
+        var key by remember(translationTarget) {
+            mutableStateOf(translationTarget.translationKey)
+        }
         var ar by remember(translationTarget) { mutableStateOf(translationTarget.ar) }
         var en by remember(translationTarget) { mutableStateOf(translationTarget.en) }
         var fr by remember(translationTarget) { mutableStateOf(translationTarget.fr) }
         var tr by remember(translationTarget) { mutableStateOf(translationTarget.tr) }
-        var idText by remember(translationTarget) { mutableStateOf(translationTarget.idLang) }
+        var idText by remember(translationTarget) {
+            mutableStateOf(translationTarget.idLang)
+        }
         var ur by remember(translationTarget) { mutableStateOf(translationTarget.ur) }
 
         AlertDialog(
-            onDismissRequest = { editingTranslation = null; creatingTranslation = false },
+            onDismissRequest = {
+                editingTranslation = null
+                creatingTranslation = false
+            },
             title = { Text(strings.manageTranslations) },
             text = {
                 Column(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    OutlinedTextField(value = key, onValueChange = { key = it }, label = { Text("Key (e.g. app_tagline)") }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = ar, onValueChange = { ar = it }, label = { Text("العربية") }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = en, onValueChange = { en = it }, label = { Text("English") }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = fr, onValueChange = { fr = it }, label = { Text("Français") }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = tr, onValueChange = { tr = it }, label = { Text("Türkçe") }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = idText, onValueChange = { idText = it }, label = { Text("Indonesia") }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = ur, onValueChange = { ur = it }, label = { Text("اردو") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(
+                        value = key,
+                        onValueChange = { key = it },
+                        label = { Text("Key (e.g. app_tagline)") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = ar,
+                        onValueChange = { ar = it },
+                        label = { Text("العربية") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = en,
+                        onValueChange = { en = it },
+                        label = { Text("English") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = fr,
+                        onValueChange = { fr = it },
+                        label = { Text("Français") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = tr,
+                        onValueChange = { tr = it },
+                        label = { Text("Türkçe") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = idText,
+                        onValueChange = { idText = it },
+                        label = { Text("Indonesia") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = ur,
+                        onValueChange = { ur = it },
+                        label = { Text("اردو") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             },
             confirmButton = {
@@ -560,9 +720,20 @@ fun OwnerStudioScreen(
                         editingTranslation = null
                         creatingTranslation = false
                     }
-                ) { Text(strings.saveChanges) }
+                ) {
+                    Text(strings.saveChanges)
+                }
             },
-            dismissButton = { TextButton(onClick = { editingTranslation = null; creatingTranslation = false }) { Text(strings.cancelAction) } }
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        editingTranslation = null
+                        creatingTranslation = false
+                    }
+                ) {
+                    Text(strings.cancelAction)
+                }
+            }
         )
     }
 }
