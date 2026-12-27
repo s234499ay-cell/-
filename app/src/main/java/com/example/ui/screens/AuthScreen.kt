@@ -218,37 +218,11 @@ fun AuthScreen(
             modifier = Modifier
                 .widthIn(max = 520.dp)
                 .fillMaxWidth()
+                .padding(top = 64.dp)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Language,
-                    contentDescription = strings.languageLabel,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
-                )
-
-                Spacer(Modifier.width(8.dp))
-
-                Box(Modifier.width(170.dp)) {
-                    YaqeenDropdown(
-                        selectedItem = currentLang,
-                        items = AppLanguage.entries,
-                        itemLabel = { it.nativeName },
-                        onItemSelected = onLanguageSelected,
-                        testTag = "auth_language_dropdown"
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(8.dp))
-
             // الشعار بدون إطار أو خلفية مضافة حول الصورة
             Image(
                 painter = painterResource(
@@ -530,6 +504,33 @@ fun AuthScreen(
             }
 
             Spacer(Modifier.height(0.dp))
+        }
+
+        Row(
+            modifier = Modifier
+                // أعلى يمين الشاشة في كل اللغات
+                .align(androidx.compose.ui.AbsoluteAlignment.TopRight)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Language,
+                contentDescription = strings.languageLabel,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp)
+            )
+
+            Spacer(Modifier.width(8.dp))
+
+            Box(Modifier.width(150.dp)) {
+                YaqeenDropdown(
+                    selectedItem = currentLang,
+                    items = AppLanguage.entries,
+                    itemLabel = { it.nativeName },
+                    onItemSelected = onLanguageSelected,
+                    testTag = "auth_language_dropdown"
+                )
+            }
         }
     }
 }
