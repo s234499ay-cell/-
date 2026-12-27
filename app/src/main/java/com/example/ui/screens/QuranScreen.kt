@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import android.graphics.Typeface
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -16,12 +17,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -32,7 +36,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -40,18 +43,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.data.QuranAyahMetadata
 import com.example.data.QuranJsonRepository
 import com.example.data.QuranJsonSurah
 import com.example.data.QuranMetadata
 import com.example.data.QuranMetadataRepository
-import com.example.localization.LocalAppLanguage
+import com.example.data.QuranWordPage
+import com.example.data.QuranWordPageRepository
 import com.example.localization.LocalAppStrings
 import com.example.model.QuranCatalogItem
 import com.example.ui.components.YaqeenSectionCard
@@ -68,8 +74,13 @@ private enum class QuranBrowseTab {
 
 private data class QuranLoadedData(
     val surahs: List<QuranJsonSurah>,
-    val metadata: QuranMetadata
+    val metadata: QuranMetadata,
+    val pages: List<QuranWordPage>
 )
+
+private val MushafIvory = Color(0xFFF4F0E9)
+private val MushafNavy = Color(0xFF263044)
+private val MushafGold = Color(0xFFB49A78)
 
 @Composable
 fun QuranScreen(
@@ -83,73 +94,47 @@ fun QuranScreen(
     val colors = LocalYaqeenColors.current
 
     var searchQuery by remember { mutableStateOf("") }
-    var selectedTab by remember { mutableStateOf(QuranBrowseTab.SURAHS) }
-    var selectedSurah by remember { mutableStateOf<QuranJsonSurah?>(null) }
-    var selectedJuz by remember { mutableStateOf<Int?>(null) }
-    var selectedQuarter by remember { mutableStateOf<Int?>(null) }
+    var selectedTab by remember {
+        mutableStateOf(QuranBrowseTab.SURAHS)
+    }
+    var selectedPage by remember { mutableStateOf<Int?>(null) }
 
     val loadedData by produceState<Result<QuranLoadedData>?>(initialValue = null) {
         value = withContext(Dispatchers.IO) {
             runCatching {
                 QuranLoadedData(
                     surahs = QuranJsonRepository.load(context),
-                    metadata = QuranMetadataRepository.load(context)
+                    metadata = QuranMetadataRepository.load(context),
+                    pages = QuranWordPageRepository.load(context)
                 )
             }
         }
     }
 
-    if (selectedSurah != null) {
+    if (selectedPage != null) {
         BackHandler {
-            selectedSurah = null
-        }
-
-        val currentSurah = selectedSurah!!
-
-        val metadataByAyah = remember(loadedData, currentSurah.number) {
-            loadedData?.getOrNull()?.metadata?.ayahs
-                ?.filter { it.surahNumber == currentSurah.number }
-                ?.associateBy { it.ayahNumber }
-                .orEmpty()
-        }
-
-        SurahReaderView(
-            surah = currentSurah,
-            metadataByAyah = metadataByAyah,
-            onBack = { selectedSurah = null }
-        )
-        return
-    }
-
-    if (selectedJuz != null || selectedQuarter != null) {
-        BackHandler {
-            selectedJuz = null
-            selectedQuarter = null
+            selectedPage = null
         }
 
         val data = loadedData?.getOrNull()
 
         if (data != null) {
-            val marker = if (selectedJuz != null) {
-                data.metadata.juz.firstOrNull { it.number == selectedJuz }
-            } else {
-                data.metadata.quarters.firstOrNull {
-                    it.number == selectedQuarter
-                }
-            }
-
-            val surah = data.surahs.firstOrNull {
-                it.number == marker?.surahNumber
-            }
-
-            if (surah != null) {
-                LaunchedEffect(marker) {
-                    selectedSurah = surah
-                    selectedJuz = null
-                    selectedQuarter = null
-                }
+            MushafPageReader(
+                pages = data.pages,
+                pageNumber = selectedPage!!,
+                onPageChange = { selectedPage = it },
+                onBack = { selectedPage = null }
+            )
+        } else {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
             }
         }
+
+        return
     }
 
     Box(
@@ -178,14 +163,16 @@ fun QuranScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "تعذر تحميل بيانات المصحف",
+                        text = "تعذر تحميل المصحف",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
+
                     Spacer(Modifier.height(8.dp))
+
                     Text(
                         text = loadedData?.exceptionOrNull()?.localizedMessage
-                            ?: "تحقق من ملفات القرآن داخل مجلد assets.",
+                            ?: "تحقق من ملفات المصحف داخل assets.",
                         textAlign = TextAlign.Center,
                         color = colors.secondaryText
                     )
@@ -226,7 +213,9 @@ fun QuranScreen(
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary
                             )
+
                             Spacer(Modifier.height(4.dp))
+
                             Text(
                                 text = "مصحف المدينة المنورة • رواية حفص عن عاصم",
                                 style = MaterialTheme.typography.bodySmall,
@@ -235,9 +224,69 @@ fun QuranScreen(
                         }
                     }
 
-                    // استيراد صفحات المصحف الأصلية من الهاتف
                     item {
-                        MushafImportFeature()
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            color = MushafNavy
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(18.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = "مصحف يقين",
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.titleLarge
+                                )
+
+                                Spacer(Modifier.height(5.dp))
+
+                                Text(
+                                    text = "604 صفحة • رواية حفص عن عاصم",
+                                    color = MushafIvory,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+
+                                Spacer(Modifier.height(12.dp))
+
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = MushafGold
+                                ) {
+                                    Text(
+                                        text = "فتح الصفحة الأولى",
+                                        color = MushafNavy,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(
+                                            horizontal = 20.dp,
+                                            vertical = 10.dp
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    item {
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("open_mushaf_button"),
+                            shape = RoundedCornerShape(12.dp),
+                            color = MushafIvory,
+                            border = BorderStroke(1.dp, MushafGold),
+                            onClick = { selectedPage = 1 }
+                        ) {
+                            Text(
+                                text = "ابدأ القراءة من الصفحة الأولى",
+                                color = MushafNavy,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(15.dp)
+                            )
+                        }
                     }
 
                     item {
@@ -281,7 +330,7 @@ fun QuranScreen(
                                 },
                                 leadingIcon = {
                                     Icon(
-                                        androidx.compose.material.icons.Icons.Rounded.Search,
+                                        imageVector = Icons.Rounded.Search,
                                         contentDescription = null
                                     )
                                 },
@@ -305,8 +354,6 @@ fun QuranScreen(
                             items = filteredSurahs,
                             key = { it.number }
                         ) { surah ->
-                            val surahMeta = data.metadata.surahs
-                                .firstOrNull { it.number == surah.number }
 
                             val firstAyahMeta = data.metadata.ayahs
                                 .firstOrNull {
@@ -314,15 +361,22 @@ fun QuranScreen(
                                         it.ayahNumber == 1
                                 }
 
+                            val surahMeta = data.metadata.surahs
+                                .firstOrNull { it.number == surah.number }
+
                             val isMeccan = surahMeta
                                 ?.revelationType
                                 ?.equals("Meccan", ignoreCase = true) == true
 
                             SurahListItem(
                                 surah = surah,
-                                page = firstAyahMeta?.page ?: 0,
+                                page = firstAyahMeta?.page ?: 1,
                                 isMeccan = isMeccan,
-                                onClick = { selectedSurah = surah }
+                                onClick = {
+                                    selectedPage = (
+                                        firstAyahMeta?.page ?: 1
+                                    ).coerceIn(1, data.pages.size)
+                                }
                             )
                         }
                     }
@@ -336,17 +390,27 @@ fun QuranScreen(
                             )
                         }
 
-                        items(data.metadata.juz, key = { it.number }) { juz ->
+                        items(
+                            items = data.metadata.juz,
+                            key = { it.number }
+                        ) { juz ->
+
                             val surah = data.surahs.firstOrNull {
                                 it.number == juz.surahNumber
                             }
 
+                            val page = data.metadata.ayahs.firstOrNull {
+                                it.surahNumber == juz.surahNumber &&
+                                    it.ayahNumber == juz.ayahNumber
+                            }?.page ?: 1
+
                             YaqeenSectionCard(
                                 modifier = Modifier.fillMaxWidth(),
                                 onClick = {
-                                    selectedJuz = juz.number
-                                    selectedQuarter = null
-                                    selectedSurah = surah
+                                    selectedPage = page.coerceIn(
+                                        1,
+                                        data.pages.size
+                                    )
                                 }
                             ) {
                                 Row(
@@ -358,12 +422,15 @@ fun QuranScreen(
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.primary
                                     )
+
                                     Spacer(Modifier.width(12.dp))
+
                                     Column {
                                         Text(
                                             text = "الجزء ${juz.number}",
                                             fontWeight = FontWeight.Bold
                                         )
+
                                         Text(
                                             text = "يبدأ من ${surah?.nameUthmani ?: ""} • الآية ${juz.ayahNumber}",
                                             style = MaterialTheme.typography.bodySmall,
@@ -385,19 +452,26 @@ fun QuranScreen(
                         }
 
                         items(
-                            data.metadata.quarters,
+                            items = data.metadata.quarters,
                             key = { it.number }
                         ) { quarter ->
+
                             val surah = data.surahs.firstOrNull {
                                 it.number == quarter.surahNumber
                             }
 
+                            val page = data.metadata.ayahs.firstOrNull {
+                                it.surahNumber == quarter.surahNumber &&
+                                    it.ayahNumber == quarter.ayahNumber
+                            }?.page ?: 1
+
                             YaqeenSectionCard(
                                 modifier = Modifier.fillMaxWidth(),
                                 onClick = {
-                                    selectedQuarter = quarter.number
-                                    selectedJuz = null
-                                    selectedSurah = surah
+                                    selectedPage = page.coerceIn(
+                                        1,
+                                        data.pages.size
+                                    )
                                 }
                             ) {
                                 Row(
@@ -409,12 +483,15 @@ fun QuranScreen(
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.primary
                                     )
+
                                     Spacer(Modifier.width(12.dp))
+
                                     Column {
                                         Text(
                                             text = "الربع ${quarter.number}",
                                             fontWeight = FontWeight.Bold
                                         )
+
                                         Text(
                                             text = "يبدأ من ${surah?.nameUthmani ?: ""} • الآية ${quarter.ayahNumber}",
                                             style = MaterialTheme.typography.bodySmall,
@@ -428,6 +505,7 @@ fun QuranScreen(
 
                     item {
                         Spacer(Modifier.height(8.dp))
+
                         Text(
                             text = "بيانات الفهرسة: Tanzil.net، بترخيص CC BY.",
                             style = MaterialTheme.typography.labelSmall,
@@ -540,6 +618,7 @@ private fun SurahListItem(
                         append(surah.ayahCount)
                         append(" ")
                         append(strings.ayahsCountLabel)
+
                         if (page > 0) {
                             append(" • صفحة ")
                             append(page)
@@ -561,114 +640,237 @@ private fun SurahListItem(
 }
 
 @Composable
-private fun SurahReaderView(
-    surah: QuranJsonSurah,
-    metadataByAyah: Map<Int, QuranAyahMetadata>,
+private fun MushafPageReader(
+    pages: List<QuranWordPage>,
+    pageNumber: Int,
+    onPageChange: (Int) -> Unit,
     onBack: () -> Unit
 ) {
-    val strings = LocalAppStrings.current
-    val colors = LocalYaqeenColors.current
+    val context = LocalContext.current
 
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.TopCenter
+    val quranFont = remember(context) {
+        runCatching {
+            FontFamily(
+                Typeface.createFromAsset(
+                    context.assets,
+                    "fonts/KFGQPC Hafs V30.ttf"
+                )
+            )
+        }.getOrElse {
+            AmiriFontFamily
+        }
+    }
+
+    val page = pages.getOrNull(pageNumber - 1)
+
+    BackHandler {
+        onBack()
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .navigationBarsPadding()
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        LazyColumn(
+        Row(
             modifier = Modifier
                 .widthIn(max = 680.dp)
-                .fillMaxSize()
-                .navigationBarsPadding(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            item {
-                Row(
+            IconButton(
+                onClick = onBack,
+                modifier = Modifier.testTag("quran_back_button")
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = "العودة إلى فهرس القرآن",
+                    tint = MushafNavy
+                )
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "مصحف يقين",
+                    fontWeight = FontWeight.Bold,
+                    color = MushafNavy,
+                    style = MaterialTheme.typography.titleMedium
+                )
+
+                Text(
+                    text = "رواية حفص عن عاصم",
+                    color = MushafNavy.copy(alpha = 0.7f),
+                    style = MaterialTheme.typography.labelSmall
+                )
+            }
+
+            Text(
+                text = "$pageNumber / ${pages.size}",
+                color = MushafNavy,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 8.dp)
+            )
+        }
+
+        Spacer(Modifier.height(8.dp))
+
+        Surface(
+            modifier = Modifier
+                .widthIn(max = 680.dp)
+                .fillMaxWidth()
+                .weight(1f)
+                .testTag("mushaf_page_surface"),
+            color = MushafIvory,
+            shape = RoundedCornerShape(8.dp),
+            border = BorderStroke(2.dp, MushafNavy)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(8.dp)
+            ) {
+                Surface(
                     modifier = Modifier.fillMaxWidth(),
+                    color = Color.Transparent,
+                    shape = RoundedCornerShape(4.dp),
+                    border = BorderStroke(1.dp, MushafGold)
+                ) {
+                    Text(
+                        text = "القرآن الكريم",
+                        color = MushafNavy,
+                        textAlign = TextAlign.Center,
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.padding(vertical = 7.dp)
+                    )
+                }
+
+                Spacer(Modifier.height(8.dp))
+
+                if (page == null) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .weight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "تعذر العثور على الصفحة",
+                            color = MushafNavy
+                        )
+                    }
+                } else {
+                    Text(
+                        text = page.text,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 8.dp, vertical = 10.dp),
+                        fontFamily = quranFont,
+                        fontSize = 21.sp,
+                        lineHeight = 39.sp,
+                        color = Color(0xFF242424),
+                        textAlign = TextAlign.Justify,
+                        textDirection = TextDirection.ContentOrRtl
+                    )
+                }
+
+                Spacer(Modifier.height(8.dp))
+
+                HorizontalDivider(
+                    color = MushafGold,
+                    thickness = 1.dp
+                )
+
+                Text(
+                    text = "صفحة $pageNumber",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 7.dp),
+                    textAlign = TextAlign.Center,
+                    color = MushafNavy,
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.labelMedium
+                )
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
+
+        Row(
+            modifier = Modifier
+                .widthIn(max = 680.dp)
+                .fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = if (pageNumber < pages.size) MushafNavy else MushafNavy.copy(alpha = 0.3f),
+                onClick = {
+                    if (pageNumber < pages.size) {
+                        onPageChange(pageNumber + 1)
+                    }
+                }
+            ) {
+                Row(
+                    modifier = Modifier.padding(
+                        horizontal = 16.dp,
+                        vertical = 11.dp
+                    ),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier.testTag("quran_back_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = strings.backToSurahs,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                        contentDescription = null,
+                        tint = Color.White
+                    )
 
-                    Spacer(Modifier.width(4.dp))
+                    Spacer(Modifier.width(6.dp))
 
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "سورة ${surah.nameUthmani}",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "${surah.ayahCount} آية",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.secondaryText
-                        )
-                    }
+                    Text(
+                        text = "الصفحة التالية",
+                        color = Color.White,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             }
 
-            if (surah.number != 1 && surah.number != 9) {
-                item {
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(
-                            alpha = 0.45f
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = surah.basmala,
-                            fontFamily = AmiriFontFamily,
-                            fontSize = 23.sp,
-                            color = MaterialTheme.colorScheme.primary,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(16.dp)
-                        )
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = if (pageNumber > 1) MushafNavy else MushafNavy.copy(alpha = 0.3f),
+                onClick = {
+                    if (pageNumber > 1) {
+                        onPageChange(pageNumber - 1)
                     }
                 }
-            }
-
-            items(
-                items = surah.ayahs,
-                key = { it.number }
-            ) { ayah ->
-                val ayahMeta = metadataByAyah[ayah.number]
-
-                YaqeenSectionCard(
-                    modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(
+                        horizontal = 16.dp,
+                        vertical = 11.dp
+                    ),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp)
-                    ) {
-                        Text(
-                            text = "${ayah.text} ﴿${ayah.number}﴾",
-                            fontFamily = AmiriFontFamily,
-                            fontSize = 25.sp,
-                            lineHeight = 46.sp,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = null,
+                        tint = Color.White
+                    )
 
-                        if (ayahMeta != null) {
-                            HorizontalDivider(
-                                color = colors.border,
-                                modifier = Modifier.padding(vertical = 10.dp)
-                            )
+                    Spacer(Modifier.width(6.dp))
 
-                            Text(
-                                text = "الصفحة ${ayahMeta.page} • الجزء ${ayahMeta.juz}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = colors.secondaryText
-                            )
-                        }
-                    }
+                    Text(
+                        text = "الصفحة السابقة",
+                        color = Color.White,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             }
         }
