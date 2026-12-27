@@ -263,7 +263,7 @@ fun QuranScreen(
                                             horizontal = 20.dp,
                                             vertical = 10.dp
                                         )
-                                    }
+                                    )
                                 }
                             }
                         }
@@ -772,12 +772,14 @@ private fun MushafPageReader(
                             .weight(1f)
                             .verticalScroll(rememberScrollState())
                             .padding(horizontal = 8.dp, vertical = 10.dp),
-                        fontFamily = quranFont,
-                        fontSize = 21.sp,
-                        lineHeight = 39.sp,
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            fontFamily = quranFont,
+                            fontSize = 21.sp,
+                            lineHeight = 39.sp,
+                            textDirection = TextDirection.ContentOrRtl
+                        ),
                         color = Color(0xFF242424),
-                        textAlign = TextAlign.Justify,
-                        textDirection = TextDirection.ContentOrRtl
+                        textAlign = TextAlign.Justify
                     )
                 }
 
@@ -812,7 +814,11 @@ private fun MushafPageReader(
         ) {
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = if (pageNumber < pages.size) MushafNavy else MushafNavy.copy(alpha = 0.3f),
+                color = if (pageNumber < pages.size) {
+                    MushafNavy
+                } else {
+                    MushafNavy.copy(alpha = 0.3f)
+                },
                 onClick = {
                     if (pageNumber < pages.size) {
                         onPageChange(pageNumber + 1)
@@ -844,7 +850,11 @@ private fun MushafPageReader(
 
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = if (pageNumber > 1) MushafNavy else MushafNavy.copy(alpha = 0.3f),
+                color = if (pageNumber > 1) {
+                    MushafNavy
+                } else {
+                    MushafNavy.copy(alpha = 0.3f)
+                },
                 onClick = {
                     if (pageNumber > 1) {
                         onPageChange(pageNumber - 1)
