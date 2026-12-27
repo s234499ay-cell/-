@@ -219,7 +219,7 @@ fun AuthScreen(
                 .widthIn(max = 520.dp)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp),
+                .padding(horizontal = 24.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Row(
@@ -247,7 +247,7 @@ fun AuthScreen(
                 }
             }
 
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(8.dp))
 
             // الشعار بدون إطار أو خلفية مضافة حول الصورة
             Image(
@@ -255,16 +255,7 @@ fun AuthScreen(
                     id = com.example.ui.components.yaqeenLogoRes()
                 ),
                 contentDescription = strings.appName,
-                modifier = Modifier.size(132.dp)
-            )
-
-            Spacer(Modifier.height(20.dp))
-
-            Text(
-                text = strings.appName,
-                style = MaterialTheme.typography.displaySmall,
-                color = MaterialTheme.colorScheme.primary,
-                textAlign = TextAlign.Center
+                modifier = Modifier.size(96.dp)
             )
 
             Spacer(Modifier.height(8.dp))
@@ -276,22 +267,13 @@ fun AuthScreen(
                 textAlign = TextAlign.Center
             )
 
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(4.dp))
 
             Text(
                 text = strings.welcomeSubtitle,
                 style = MaterialTheme.typography.bodyMedium,
                 color = yaqeenColors.secondaryText,
                 textAlign = TextAlign.Center
-            )
-
-            Spacer(Modifier.height(28.dp))
-
-            Text(
-                text = if (isRegistering) labels[4] else strings.signIn,
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold
             )
 
             Spacer(Modifier.height(16.dp))
@@ -314,7 +296,7 @@ fun AuthScreen(
                 shape = RoundedCornerShape(14.dp)
             )
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(8.dp))
 
             OutlinedTextField(
                 value = password,
@@ -363,7 +345,9 @@ fun AuthScreen(
                         }
                     },
                     enabled = !isLoading,
-                    modifier = Modifier.align(Alignment.End)
+                    modifier = Modifier
+                        .align(Alignment.End)
+                        .height(40.dp)
                 ) {
                     Text(labels[13])
                 }
@@ -395,7 +379,7 @@ fun AuthScreen(
                 )
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(4.dp))
 
             Button(
                 onClick = {
@@ -446,7 +430,7 @@ fun AuthScreen(
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp)
+                    .height(48.dp)
                     .testTag("email_sign_in_button")
             ) {
                 if (isLoading) {
@@ -476,7 +460,7 @@ fun AuthScreen(
                 )
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(4.dp))
 
             OutlinedButton(
                 onClick = {
@@ -506,7 +490,7 @@ fun AuthScreen(
                 border = BorderStroke(1.dp, yaqeenColors.border),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp)
+                    .height(48.dp)
                     .testTag("google_sign_in_button")
             ) {
                 Icon(
@@ -519,7 +503,7 @@ fun AuthScreen(
                 Text(strings.signInWithGoogle)
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(4.dp))
 
             OutlinedButton(
                 onClick = onContinueAsGuest,
@@ -528,7 +512,7 @@ fun AuthScreen(
                 border = BorderStroke(1.dp, yaqeenColors.border),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp)
+                    .height(48.dp)
                     .testTag("guest_sign_in_button")
             ) {
                 Icon(
@@ -545,7 +529,7 @@ fun AuthScreen(
                 )
             }
 
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(0.dp))
         }
     }
 }
