@@ -732,7 +732,7 @@ private fun MushafPageReader(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(8.dp)
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
             ) {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
@@ -750,7 +750,7 @@ private fun MushafPageReader(
                     )
                 }
 
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(12.dp))
 
                 if (page == null) {
                     Box(
@@ -765,25 +765,34 @@ private fun MushafPageReader(
                         )
                     }
                 } else {
-                    Text(
-                        text = page.text,
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .weight(1f)
-                            .verticalScroll(rememberScrollState())
-                            .padding(horizontal = 8.dp, vertical = 10.dp),
-                        style = MaterialTheme.typography.bodyLarge.copy(
-                            fontFamily = quranFont,
-                            fontSize = 21.sp,
-                            lineHeight = 39.sp,
-                            textDirection = TextDirection.ContentOrRtl
-                        ),
-                        color = Color(0xFF242424),
-                        textAlign = TextAlign.Justify
-                    )
+                            .weight(1f),
+                        contentAlignment = Alignment.TopCenter
+                    ) {
+                        Text(
+                            text = page.text,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .verticalScroll(rememberScrollState())
+                                .padding(
+                                    horizontal = 6.dp,
+                                    vertical = 12.dp
+                                ),
+                            style = MaterialTheme.typography.bodyLarge.copy(
+                                fontFamily = quranFont,
+                                fontSize = 22.sp,
+                                lineHeight = 46.sp,
+                                textDirection = TextDirection.ContentOrRtl
+                            ),
+                            color = Color(0xFF242424),
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
 
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(10.dp))
 
                 HorizontalDivider(
                     color = MushafGold,
