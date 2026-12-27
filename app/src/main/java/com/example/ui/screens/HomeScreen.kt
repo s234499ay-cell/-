@@ -154,6 +154,7 @@ fun HomeScreen(
                         Box(contentAlignment = Alignment.Center) {
                             YaqeenManagedImage(
                                 imageRef = "asset://yaqeen_logo",
+                                fallbackDrawableRes = com.example.ui.components.yaqeenLogoRes(),
                                 contentDescription = "يقين",
                                 contentScale = ContentScale.Fit,
                                 modifier = Modifier
@@ -198,6 +199,129 @@ fun HomeScreen(
                                 imageVector = Icons.Rounded.AdminPanelSettings,
                                 contentDescription = "استوديو المالك",
                                 tint = yaqeenColors.gold
+                            )
+                        }
+                    }
+                }
+            }
+
+            // الصلاة القادمة
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                color = YaqeenNavy
+            ) {
+                Box {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(164.dp)
+                            .background(
+                                Brush.horizontalGradient(listOf(YaqeenNavy, YaqeenVelvet))
+                            )
+                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(19.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column {
+                                Text(
+                                    text = strings.nextPrayerLabel,
+                                    color = Color.White.copy(alpha = 0.78f),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                                Text(
+                                    text = schedule.nextPrayer.label,
+                                    color = Color.White,
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            Surface(
+                                shape = CircleShape,
+                                color = Color.White.copy(alpha = 0.12f),
+                                modifier = Modifier.size(44.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Mosque,
+                                        contentDescription = null,
+                                        tint = YaqeenGold,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                }
+                            }
+                        }
+                        Text(
+                            text = schedule.nextPrayer.formatted(),
+                            color = YaqeenGold,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        val hours = schedule.remainingMinutes / 60
+                        val minutes = schedule.remainingMinutes % 60
+                        Text(
+                            text = if (hours > 0) {
+                                "متبقي $hours ساعة و$minutes دقيقة"
+                            } else {
+                                "متبقي $minutes دقيقة"
+                            },
+                            color = Color.White.copy(alpha = 0.85f),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(5.dp)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.20f))
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.62f)
+                                    .height(5.dp)
+                                    .clip(CircleShape)
+                                    .background(YaqeenGold)
+                            )
+                        }
+                    }
+                }
+            }
+
+            // مواقيت اليوم
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                color = yaqeenColors.cardSurface,
+                border = BorderStroke(1.dp, yaqeenColors.border)
+            ) {
+                Row(modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp)) {
+                    schedule.slots.forEach { slot ->
+                        val isNext = slot.id == schedule.nextPrayer.id
+                        val tint = if (isNext) yaqeenColors.gold else MaterialTheme.colorScheme.onSurface
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = slot.label,
+                                color = tint,
+                                maxLines = 1,
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = slot.formatted().substringBefore(' '),
+                                color = tint,
+                                fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal,
+                                style = MaterialTheme.typography.bodyMedium
                             )
                         }
                     }
@@ -295,96 +419,6 @@ fun HomeScreen(
                             color = MaterialTheme.colorScheme.onSurface,
                             style = MaterialTheme.typography.bodyMedium
                         )
-                    }
-                }
-            }
-
-            // الصلاة القادمة
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                color = YaqeenNavy
-            ) {
-                Box {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(164.dp)
-                            .background(
-                                Brush.horizontalGradient(listOf(YaqeenNavy, YaqeenVelvet))
-                            )
-                    )
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(19.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column {
-                                Text(
-                                    text = strings.nextPrayerLabel,
-                                    color = Color.White.copy(alpha = 0.78f),
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                                Text(
-                                    text = schedule.nextPrayer.label,
-                                    color = Color.White,
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                            Surface(
-                                shape = CircleShape,
-                                color = Color.White.copy(alpha = 0.12f),
-                                modifier = Modifier.size(44.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Mosque,
-                                        contentDescription = null,
-                                        tint = YaqeenGold,
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                }
-                            }
-                        }
-                        Text(
-                            text = schedule.nextPrayer.formatted(),
-                            color = YaqeenGold,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                        val hours = schedule.remainingMinutes / 60
-                        val minutes = schedule.remainingMinutes % 60
-                        Text(
-                            text = if (hours > 0) {
-                                "متبقي $hours ساعة و$minutes دقيقة"
-                            } else {
-                                "متبقي $minutes دقيقة"
-                            },
-                            color = Color.White.copy(alpha = 0.85f),
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(5.dp)
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.20f))
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth(0.62f)
-                                    .height(5.dp)
-                                    .clip(CircleShape)
-                                    .background(YaqeenGold)
-                            )
-                        }
                     }
                 }
             }

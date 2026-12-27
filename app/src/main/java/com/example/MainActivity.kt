@@ -1,5 +1,6 @@
 package com.example
 
+import androidx.compose.foundation.layout.navigationBarsPadding
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -91,7 +92,6 @@ import com.example.ui.screens.AdhkarScreen
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.EditProfileScreen
 import com.example.ui.screens.HomeScreen
-import com.example.ui.screens.OwnerStudioScreen
 import com.example.ui.screens.PrayerRulingsScreen
 import com.example.ui.screens.ProfileScreen
 import com.example.ui.screens.QiblaScreen
@@ -457,7 +457,16 @@ private fun YaqeenMainShell(
         bottomBar = {
             YaqeenBottomBar(
                 currentSection = currentSection,
-                onNavigate = ::navigateToSection
+                onNavigate = { section ->
+                    // زر الرئيسية يرجع للرئيسية مباشرة دون استرجاع شاشة محفوظة
+                    if (section == AppSection.HOME) {
+                        if (!navController.popBackStack(AppSection.HOME.route, false)) {
+                            navigateHome()
+                        }
+                    } else {
+                        navigateToSection(section)
+                    }
+                }
             )
         }
     ) { innerPadding ->
@@ -576,9 +585,7 @@ private fun YaqeenMainShell(
                     onEditProfile = {
                         navigateToSection(AppSection.EDIT_PROFILE)
                     },
-                    onOpenOwnerStudio = {
-                        navigateToSection(AppSection.OWNER_STUDIO)
-                    },
+                    onOpenOwnerStudio = {},
                     onSignInClick = onRequireSignIn,
                     onSignOutClick = onSignOut
                 )
@@ -614,21 +621,6 @@ private fun YaqeenMainShell(
                 )
             }
 
-            composable(AppSection.OWNER_STUDIO.route) {
-                OwnerStudioScreen(
-                    isOwner = isOwner,
-                    homeConfig = homeConfig,
-                    translations = translations,
-                    mediaItems = mediaItems,
-                    onNavigateHome = ::navigateHome,
-                    onNavigateSection = ::navigateToSection,
-                    onSaveHomeConfig = vm::saveHomeConfig,
-                    onSaveTranslation = vm::saveTranslation,
-                    onDeleteTranslation = vm::deleteTranslation,
-                    onSaveMediaItem = vm::saveMediaItem,
-                    onDeleteMediaItem = vm::deleteMediaItem
-                )
-            }
         }
     }
 }
@@ -670,13 +662,17 @@ private fun YaqeenBottomBar(
     )
 
     Surface(
+        modifier = Modifier
+            .navigationBarsPadding()
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surface,
         shadowElevation = 8.dp
     ) {
         NavigationBar(
             containerColor = MaterialTheme.colorScheme.surface,
             tonalElevation = 0.dp,
-            windowInsets = NavigationBarDefaults.windowInsets
+            windowInsets = WindowInsets(0, 0, 0, 0)
         ) {
             items.forEach { item ->
                 NavigationBarItem(

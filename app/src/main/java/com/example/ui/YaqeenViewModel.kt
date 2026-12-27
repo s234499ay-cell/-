@@ -249,7 +249,6 @@ class YaqeenViewModel(
                     )
                 }
 
-                _isOwner.value = firestoreRepo.checkIsOwner()
             }
         }
 
