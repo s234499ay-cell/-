@@ -31,6 +31,13 @@
 
         </activity>
 
+        <activity
+            android:name=".MushafActivity"
+            android:exported="false"
+            android:label="المصحف"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.example.mushaf" />
+
         <receiver
             android:name=".notifications.PrayerAlarmReceiver"
             android:exported="false" />

@@ -426,7 +426,16 @@ private fun YaqeenMainShell(
         } ?: AppSection.HOME
     }
 
+    val mushafContext = androidx.compose.ui.platform.LocalContext.current
+
     fun navigateToSection(section: AppSection) {
+        if (section == AppSection.QURAN) {
+            mushafContext.startActivity(
+                android.content.Intent(mushafContext, MushafActivity::class.java)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+            return
+        }
         if (currentRoute == section.route) return
 
         navController.navigate(section.route) {
@@ -447,6 +456,8 @@ private fun YaqeenMainShell(
         }
     }
 
+    var mushafOpen by remember { mutableStateOf(false) }
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
@@ -456,7 +467,7 @@ private fun YaqeenMainShell(
                 hostState = snackbarHostState
             )
         },
-        bottomBar = {
+        bottomBar = { if (!mushafOpen) {
             YaqeenBottomBar(
                 currentSection = currentSection,
                 onNavigate = { section ->
@@ -473,6 +484,7 @@ private fun YaqeenMainShell(
                 }
             )
         }
+            }
     ) { innerPadding ->
 
         val screenInsets = if (currentSection == AppSection.HOME) {
@@ -521,12 +533,7 @@ private fun YaqeenMainShell(
             }
 
             composable(AppSection.QURAN.route) {
-                QuranScreen(
-                    quranCatalog = quranCatalog,
-                    isOwner = isOwner,
-                    onSaveQuranItem = vm::saveQuranItem,
-                    onDeleteQuranItem = vm::deleteQuranItem
-                )
+                QuranScreen(onExit = ::navigateHome)
             }
 
             composable(AppSection.ADHKAR.route) {
