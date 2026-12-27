@@ -432,7 +432,6 @@ private fun YaqeenMainShell(
         if (section == AppSection.QURAN) {
             mushafContext.startActivity(
                 android.content.Intent(mushafContext, MushafActivity::class.java)
-                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
             )
             return
         }
