@@ -89,9 +89,9 @@ fun AboutScreen(
                         border = BorderStroke(1.dp, yaqeenColors.gold.copy(alpha = 0.6f))
                     ) {
                         Image(
-                            painter = painterResource(id = R.drawable.img_yaqeen_logo_full),
+                            painter = painterResource(id = com.example.ui.components.yaqeenLogoRes()),
                             contentDescription = strings.appName,
-                            contentScale = ContentScale.Crop,
+                            contentScale = ContentScale.Fit,
                             modifier = Modifier
                                 .size(64.dp)
                                 .clip(RoundedCornerShape(16.dp))

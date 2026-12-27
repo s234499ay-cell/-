@@ -331,7 +331,7 @@ private fun YaqeenSplashScreen(
         ) {
             Image(
                 painter = painterResource(
-                    id = R.drawable.yaqeen_logo
+                    id = if (isDarkMode) R.drawable.logo_yaqeen_dark else R.drawable.logo_yaqeen_light
                 ),
                 contentDescription = "شعار يقين",
                 modifier = Modifier
@@ -699,7 +699,7 @@ private fun YaqeenBottomBar(
                     },
                     alwaysShowLabel = true,
                     colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = yaqeenGold,
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
                         selectedTextColor = MaterialTheme.colorScheme.primary,
                         indicatorColor = yaqeenGold.copy(alpha = 0.14f),
                         unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,

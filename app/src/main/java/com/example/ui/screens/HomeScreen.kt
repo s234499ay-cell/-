@@ -843,22 +843,22 @@ private fun HomeQuickSectionCard(
         "quran" -> {
             title = strings.navQuran
             subtitle = strings.quranSubtitle
-            iconColor = YaqeenGold
+            iconColor = com.example.ui.theme.LocalYaqeenColors.current.gold
         }
         "adhkar" -> {
             title = strings.navAdhkar
             subtitle = strings.adhkarSubtitle
-            iconColor = YaqeenVelvet
+            iconColor = MaterialTheme.colorScheme.secondary
         }
         "prayer_rulings" -> {
             title = strings.navPrayerRulings
             subtitle = strings.prayerSubtitle
-            iconColor = YaqeenNavy
+            iconColor = MaterialTheme.colorScheme.onSurface
         }
         else -> {
             title = strings.navQibla
             subtitle = strings.qiblaSubtitle
-            iconColor = YaqeenStone
+            iconColor = MaterialTheme.colorScheme.onSurfaceVariant
         }
     }
 

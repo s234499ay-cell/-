@@ -37,8 +37,8 @@ object NotificationScheduler {
     private const val PERSISTENT_NOTIF_ID = 1001
     private const val PERSISTENT_REFRESH_REQUEST_CODE = 7003
 
-    private const val GREEN = 0xFF102F25.toInt()
-    private const val GOLD = 0xFFD8BD75.toInt()
+    private const val GREEN = 0xFF263044.toInt()
+    private const val GOLD = 0xFFB49A78.toInt()
 
     fun hasNotificationPermission(context: Context): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

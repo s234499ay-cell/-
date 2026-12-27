@@ -67,7 +67,7 @@ private val YaqeenLightColorScheme = lightColorScheme(
 
 private val YaqeenDarkColorScheme = darkColorScheme(
     primary = DarkPrimary,
-    onPrimary = Color.White,
+    onPrimary = DarkBackground,
     primaryContainer = DarkPrimaryContainer,
     onPrimaryContainer = DarkPrimaryText,
     secondary = DarkSecondary,

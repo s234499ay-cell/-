@@ -433,7 +433,7 @@ fun YaqeenSwitchRow(
             onCheckedChange = onCheckedChange,
             modifier = Modifier.testTag(testTag),
             colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.White,
+                checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
                 checkedTrackColor = MaterialTheme.colorScheme.primary,
                 uncheckedThumbColor = yaqeenColors.secondaryText,
                 uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -496,7 +496,7 @@ fun YaqeenDrawerContent(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Image(
-                        painter = painterResource(id = R.drawable.img_yaqeen_logo_full),
+                        painter = painterResource(id = yaqeenLogoRes()),
                         contentDescription = strings.appName,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
@@ -760,7 +760,7 @@ fun YaqeenManagedImage(
         }
         imageRef == "asset://img_yaqeen_icon" -> {
             Image(
-                painter = painterResource(id = R.drawable.img_yaqeen_logo_full),
+                painter = painterResource(id = yaqeenLogoRes()),
                 contentDescription = contentDescription,
                 contentScale = contentScale,
                 alpha = alpha,
@@ -779,3 +779,9 @@ fun YaqeenManagedImage(
     }
 }
 
+
+// الشعار المناسب للوضع الحالي (فاتح أو داكن)
+@Composable
+fun yaqeenLogoRes(): Int =
+    if (com.example.ui.theme.LocalYaqeenColors.current.isDark) R.drawable.logo_yaqeen_dark
+    else R.drawable.logo_yaqeen_light

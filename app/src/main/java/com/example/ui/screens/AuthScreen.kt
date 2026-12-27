@@ -252,7 +252,7 @@ fun AuthScreen(
             // الشعار بدون إطار أو خلفية مضافة حول الصورة
             Image(
                 painter = painterResource(
-                    id = R.drawable.img_yaqeen_logo_full
+                    id = com.example.ui.components.yaqeenLogoRes()
                 ),
                 contentDescription = strings.appName,
                 modifier = Modifier.size(132.dp)
