@@ -877,22 +877,22 @@ private fun HomeQuickSectionCard(
         "quran" -> {
             title = strings.navQuran
             subtitle = strings.quranSubtitle
-            iconColor = com.example.ui.theme.LocalYaqeenColors.current.gold
+            iconColor = YaqeenGold
         }
         "adhkar" -> {
             title = strings.navAdhkar
             subtitle = strings.adhkarSubtitle
-            iconColor = MaterialTheme.colorScheme.secondary
+            iconColor = YaqeenGold
         }
         "prayer_rulings" -> {
             title = strings.navPrayerRulings
             subtitle = strings.prayerSubtitle
-            iconColor = MaterialTheme.colorScheme.onSurface
+            iconColor = YaqeenGold
         }
         else -> {
             title = strings.navQibla
             subtitle = strings.qiblaSubtitle
-            iconColor = MaterialTheme.colorScheme.onSurfaceVariant
+            iconColor = YaqeenGold
         }
     }
 
@@ -905,6 +905,7 @@ private fun HomeQuickSectionCard(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .background(Brush.horizontalGradient(listOf(YaqeenNavy, YaqeenVelvet)))
                 .padding(14.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
@@ -947,14 +948,14 @@ private fun HomeQuickSectionCard(
                     text = title,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = yaqeenColors.secondaryText,
+                    color = Color.White.copy(alpha = 0.8f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

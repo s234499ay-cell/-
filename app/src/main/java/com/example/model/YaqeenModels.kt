@@ -42,6 +42,7 @@ enum class AppSection(val route: String) {
     PROFILE("profile"),
     EDIT_PROFILE("edit_profile"),
     ABOUT("about"),
+    MORE("more"),
     OWNER_STUDIO("owner_studio")
 }
 

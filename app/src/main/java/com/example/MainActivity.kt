@@ -1,5 +1,7 @@
 package com.example
 
+import androidx.compose.material.icons.rounded.Menu
+import com.example.ui.screens.MoreScreen
 import androidx.compose.foundation.layout.navigationBarsPadding
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -463,7 +465,9 @@ private fun YaqeenMainShell(
                         if (!navController.popBackStack(AppSection.HOME.route, false)) {
                             navigateHome()
                         }
-                    } else {
+                    } else if (section != AppSection.MORE ||
+                        !navController.popBackStack(AppSection.MORE.route, false)
+                    ) {
                         navigateToSection(section)
                     }
                 }
@@ -612,6 +616,19 @@ private fun YaqeenMainShell(
                 )
             }
 
+            composable(AppSection.MORE.route) {
+                MoreScreen(
+                    title = when (LocalAppLanguage.current) {
+                        AppLanguage.AR -> "المزيد"
+                        AppLanguage.UR -> "مزید"
+                        else -> "More"
+                    },
+                    onOpen = { section ->
+                        navController.navigate(section.route) { launchSingleTop = true }
+                    }
+                )
+            }
+
             composable(AppSection.ABOUT.route) {
                 AboutScreen(
                     aboutConfig = aboutConfig,
@@ -632,6 +649,11 @@ private fun YaqeenBottomBar(
 ) {
     val strings = LocalAppStrings.current
     val yaqeenGold = Color(0xFFB49A78)
+    val moreTitle = when (LocalAppLanguage.current) {
+        AppLanguage.AR -> "المزيد"
+        AppLanguage.UR -> "مزید"
+        else -> "More"
+    }
 
     val items = listOf(
         BottomNavigationItem(
@@ -650,14 +672,14 @@ private fun YaqeenBottomBar(
             icon = Icons.Rounded.WbSunny
         ),
         BottomNavigationItem(
-            section = AppSection.PRAYER_RULINGS,
-            label = strings.navPrayerRulings,
-            icon = Icons.Rounded.Mosque
-        ),
-        BottomNavigationItem(
             section = AppSection.QIBLA,
             label = strings.navQibla,
             icon = Icons.Rounded.Explore
+        ),
+        BottomNavigationItem(
+            section = AppSection.MORE,
+            label = moreTitle,
+            icon = Icons.Rounded.Menu
         )
     )
 
@@ -676,7 +698,11 @@ private fun YaqeenBottomBar(
         ) {
             items.forEach { item ->
                 NavigationBarItem(
-                    selected = currentSection == item.section,
+                    selected = currentSection == item.section ||
+                        (item.section == AppSection.MORE && currentSection in listOf(
+                            AppSection.PRAYER_RULINGS, AppSection.SETTINGS,
+                            AppSection.PROFILE, AppSection.EDIT_PROFILE, AppSection.ABOUT
+                        )),
                     onClick = {
                         onNavigate(item.section)
                     },
