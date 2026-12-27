@@ -148,15 +148,15 @@ object NotificationScheduler {
         val nextCal = nextPrayerCalendar(next.hour, next.minute)
 
         if (prefs.prePrayerVoiceEnabled) {
-            val trigger =
-                nextCal.timeInMillis - prefs.prePrayerMinutes * 60_000L
+            val (trigger, label) =
+                nextOffsetTrigger(schedule, -prefs.prePrayerMinutes)
 
             scheduleAlarm(
                 context,
                 2001,
                 trigger,
                 PrayerAlarmReceiver.TYPE_PRE_PRAYER_VOICE,
-                next.label,
+                label,
                 prefs.fajrSpecialPhraseEnabled,
                 lang.code
             )
@@ -179,9 +179,18 @@ object NotificationScheduler {
         }
 
         if (prefs.salawatEnabled) {
+            // نحتفظ بموعد التذكير القادم حتى لا تؤجله كل مزامنة من جديد.
+            val store = context.getSharedPreferences(
+                "yaqeen_alarm_state",
+                Context.MODE_PRIVATE
+            )
+            val now = System.currentTimeMillis()
+            val interval = prefs.salawatIntervalMinutes * 60_000L
+            val saved = store.getLong("next_salawat", 0L)
             val trigger =
-                System.currentTimeMillis() +
-                    prefs.salawatIntervalMinutes * 60_000L
+                if (saved > now && saved - now <= interval) saved
+                else now + interval
+            store.edit().putLong("next_salawat", trigger).apply()
 
             scheduleAlarm(
                 context,
@@ -197,16 +206,15 @@ object NotificationScheduler {
         }
 
         if (prefs.iqamahEnabled) {
-            val trigger =
-                nextCal.timeInMillis +
-                    prefs.iqamahDelayMinutes * 60_000L
+            val (trigger, label) =
+                nextOffsetTrigger(schedule, prefs.iqamahDelayMinutes)
 
             scheduleAlarm(
                 context,
                 5001,
                 trigger,
                 PrayerAlarmReceiver.TYPE_IQAMAH,
-                next.label,
+                label,
                 prefs.fajrSpecialPhraseEnabled,
                 lang.code
             )
@@ -240,20 +248,43 @@ object NotificationScheduler {
         }
 
         if (prefs.adhkarPostPrayerEnabled) {
-            val trigger = nextCal.timeInMillis + 20 * 60_000L
+            val (trigger, label) = nextOffsetTrigger(schedule, 20)
 
             scheduleAlarm(
                 context,
                 6002,
                 trigger,
                 PrayerAlarmReceiver.TYPE_ADHKAR_POST_PRAYER,
-                next.label,
+                label,
                 prefs.fajrSpecialPhraseEnabled,
                 lang.code
             )
         } else {
             cancelAlarm(context, 6002)
         }
+    }
+
+    // أقرب موعد قادم (وقت الصلاة + الإزاحة)، ويشمل الصلاة التي دخل وقتها قبل قليل.
+    private fun nextOffsetTrigger(
+        schedule: DailyPrayerSchedule,
+        offsetMinutes: Int
+    ): Pair<Long, String> {
+        val now = System.currentTimeMillis()
+
+        return schedule.slots
+            .filter { it.id != "sunrise" }
+            .map { slot ->
+                val time = Calendar.getInstance().apply {
+                    set(Calendar.HOUR_OF_DAY, slot.hour)
+                    set(Calendar.MINUTE, slot.minute)
+                    set(Calendar.SECOND, 0)
+                    set(Calendar.MILLISECOND, 0)
+                    add(Calendar.MINUTE, offsetMinutes)
+                    if (timeInMillis <= now) add(Calendar.DAY_OF_YEAR, 1)
+                }
+                time.timeInMillis to slot.label
+            }
+            .minBy { it.first }
     }
 
     fun showPersistentNotification(
