@@ -31,6 +31,15 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         val fajrPhrase = intent.getBooleanExtra(EXTRA_FAJR_PHRASE, true)
         val langCode = intent.getStringExtra(EXTRA_LANG_CODE) ?: "ar"
 
+        // بعد أي تنبيه نعيد الجدولة حتى يُضبط التنبيه التالي.
+        if (type != TYPE_PERSISTENT_REFRESH) {
+            context.sendBroadcast(
+                Intent(context, PrayerScheduleRefreshReceiver::class.java).apply {
+                    action = PrayerScheduleRefreshReceiver.ACTION_DAILY_REFRESH
+                }
+            )
+        }
+
         when (type) {
             TYPE_PERSISTENT_REFRESH -> {
                 val refreshIntent = Intent(
