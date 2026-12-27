@@ -84,6 +84,9 @@ object QuranWordPageRepository {
         val pages = mutableListOf<QuranWordPage>()
         val currentPage = StringBuilder()
 
+        var insideText = false
+        var pendingPageBreak = false
+
         context.assets.open(FILE_NAME).use { input ->
 
             ZipInputStream(input).use { zip ->
@@ -92,7 +95,6 @@ object QuranWordPageRepository {
                 var entry = zip.nextEntry
 
                 while (entry != null) {
-
                     if (entry.name == DOCUMENT_XML) {
                         documentFound = true
                         break
@@ -127,11 +129,13 @@ object QuranWordPageRepository {
                             when (parser.name) {
 
                                 "t" -> {
-                                    // نص المستند
+                                    insideText = true
                                 }
 
                                 "tab" -> {
-                                    currentPage.append(' ')
+                                    if (currentPage.isNotEmpty()) {
+                                        currentPage.append(' ')
+                                    }
                                 }
 
                                 "br" -> {
@@ -141,10 +145,7 @@ object QuranWordPageRepository {
                                     )
 
                                     if (breakType == "page") {
-                                        addPage(
-                                            pages = pages,
-                                            content = currentPage
-                                        )
+                                        pendingPageBreak = true
                                     } else {
                                         currentPage.append('\n')
                                     }
@@ -160,19 +161,34 @@ object QuranWordPageRepository {
                         XmlPullParser.CDSECT,
                         XmlPullParser.ENTITY_REF -> {
 
-                            if (parser.text != null) {
+                            if (insideText && parser.text != null) {
+                                if (pendingPageBreak) {
+                                    addPage(
+                                        pages = pages,
+                                        content = currentPage
+                                    )
+                                    pendingPageBreak = false
+                                }
+
                                 currentPage.append(parser.text)
                             }
                         }
 
                         XmlPullParser.END_TAG -> {
 
-                            if (parser.name == "p") {
-                                if (
-                                    currentPage.isNotEmpty() &&
-                                    currentPage.last() != '\n'
-                                ) {
-                                    currentPage.append('\n')
+                            when (parser.name) {
+
+                                "t" -> {
+                                    insideText = false
+                                }
+
+                                "p" -> {
+                                    if (
+                                        currentPage.isNotEmpty() &&
+                                        currentPage.last() != '\n'
+                                    ) {
+                                        currentPage.append('\n')
+                                    }
                                 }
                             }
                         }
