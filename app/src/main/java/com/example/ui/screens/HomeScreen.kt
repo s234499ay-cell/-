@@ -100,7 +100,15 @@ fun HomeScreen(
     val dayName = remember(lang) {
         IslamicCalendarAndPrayerCalculator.getDayName(lang)
     }
-    val schedule = remember(selectedCity, lang, strings) {
+    // تحديث كل ثانية حتى يتحرك العد التنازلي
+    var tick by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(1000L - System.currentTimeMillis() % 1000L)
+            tick++
+        }
+    }
+    val schedule = remember(selectedCity, lang, strings, tick) {
         IslamicCalendarAndPrayerCalculator.calculateTodayPrayerSchedule(
             latitude = selectedCity.latitude,
             longitude = selectedCity.longitude,
@@ -265,17 +273,24 @@ fun HomeScreen(
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
-                        val hours = schedule.remainingMinutes / 60
-                        val minutes = schedule.remainingMinutes % 60
+                        val seconds = (schedule.remainingMillis / 1000).coerceAtLeast(0)
                         Text(
-                            text = if (hours > 0) {
-                                "متبقي $hours ساعة و$minutes دقيقة"
-                            } else {
-                                "متبقي $minutes دقيقة"
-                            },
-                            color = Color.White.copy(alpha = 0.85f),
-                            style = MaterialTheme.typography.bodySmall
+                            text = "متبقي " + String.format(
+                                java.util.Locale.US, "%02d:%02d:%02d",
+                                seconds / 3600, seconds / 60 % 60, seconds % 60
+                            ),
+                            color = Color.White,
+                            style = MaterialTheme.typography.headlineSmall
                         )
+                        // نسبة ما مضى بين الصلاة السابقة والقادمة
+                        val nextMinute = schedule.nextPrayer.hour * 60 + schedule.nextPrayer.minute
+                        val previousMinute = schedule.slots
+                            .map { it.hour * 60 + it.minute }
+                            .filter { it < nextMinute }
+                            .maxOrNull()
+                            ?: (schedule.slots.last().hour * 60 + schedule.slots.last().minute)
+                        val span = ((nextMinute - previousMinute + 1440) % 1440).coerceAtLeast(1) * 60f
+                        val passed = (1f - seconds / span).coerceIn(0f, 1f)
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -285,7 +300,7 @@ fun HomeScreen(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .fillMaxWidth(0.62f)
+                                    .fillMaxWidth(passed)
                                     .height(5.dp)
                                     .clip(CircleShape)
                                     .background(YaqeenGold)

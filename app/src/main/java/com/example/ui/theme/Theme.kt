@@ -160,6 +160,15 @@ fun YaqeenTheme(
         }
     }
 
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.SideEffect {
+        val window = (view.context as? android.app.Activity)?.window ?: return@SideEffect
+        androidx.core.view.WindowCompat.getInsetsController(window, view).apply {
+            isAppearanceLightStatusBars = !darkTheme
+            isAppearanceLightNavigationBars = !darkTheme
+        }
+    }
+
     CompositionLocalProvider(
         LocalYaqeenColors provides extendedColors,
         LocalReduceMotion provides reduceMotion
