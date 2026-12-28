@@ -1,62 +1,21 @@
 package com.example.ui.screens
 
-import android.Manifest
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.NotificationsActive
-import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.localization.LocalAppLanguage
-import com.example.localization.LocalAppStrings
-import com.example.model.AppLanguage
-import com.example.model.CityOption
-import com.example.model.NotificationPreferences
-import com.example.model.ThemeMode
-import com.example.notifications.NotificationScheduler
-import com.example.notifications.PrayerAlarmReceiver
-import com.example.ui.components.YaqeenDropdown
+import com.example.model.*
 import com.example.ui.components.YaqeenSectionCard
-import com.example.ui.components.YaqeenSwitchRow
-import com.example.ui.theme.LocalYaqeenColors
-import com.example.util.IslamicCalendarAndPrayerCalculator
+import com.example.ui.theme.*
 
 @Composable
 fun SettingsScreen(
@@ -68,365 +27,100 @@ fun SettingsScreen(
     onThemeModeSelected: (ThemeMode) -> Unit,
     onUpdateNotificationPrefs: ((NotificationPreferences) -> NotificationPreferences) -> Unit
 ) {
-    val strings = LocalAppStrings.current
-    val currentLang = LocalAppLanguage.current
-    val yaqeenColors = LocalYaqeenColors.current
     val context = LocalContext.current
-
-    var hasNotifPermission by remember {
-        mutableStateOf(NotificationScheduler.hasNotificationPermission(context))
-    }
-
-    val notifPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        hasNotifPermission = granted
-    }
-
-    val schedule = remember(selectedCity, strings) {
-        IslamicCalendarAndPrayerCalculator.calculateTodayPrayerSchedule(
-            selectedCity.latitude,
-            selectedCity.longitude,
-            selectedCity.timezoneHours,
-            strings
-        )
-    }
-
-    fun requestNotifPermissionIfNeeded() {
-        if (!hasNotifPermission && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
-    }
+    val skin = SkinStore.key(context)
+    fun update(change: (NotificationPreferences) -> NotificationPreferences) = onUpdateNotificationPrefs(change)
 
     Column(
-        modifier = Modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .widthIn(max = 680.dp)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 10.dp)
-                .navigationBarsPadding(),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Text(
-                text = strings.appearanceGroup,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-
-            YaqeenSectionCard(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        text = strings.languageLabel,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium
-                    )
-                    YaqeenDropdown(
-                        selectedItem = currentLang,
-                        items = AppLanguage.entries,
-                        itemLabel = { it.nativeName },
-                        onItemSelected = onLanguageSelected,
-                        testTag = "settings_language_dropdown"
-                    )
-
-                    HorizontalDivider(color = yaqeenColors.border)
-
-                    Text(
-                        text = strings.themeModeLabel,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium
-                    )
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        ThemeMode.entries.forEachIndexed { index, mode ->
-                            val label = when (mode) {
-                                ThemeMode.AUTO -> strings.themeAuto
-                                ThemeMode.LIGHT -> strings.themeLight
-                                ThemeMode.DARK -> strings.themeDark
-                            }
-                            SegmentedButton(
-                                selected = themeMode == mode,
-                                onClick = { onThemeModeSelected(mode) },
-                                shape = SegmentedButtonDefaults.itemShape(index = index, count = ThemeMode.entries.size),
-                                modifier = Modifier.testTag("theme_mode_${mode.key}")
-                            ) {
-                                Text(label, maxLines = 1)
-                            }
-                        }
-                    }
-                }
-            }
-
-            Text(
-                text = strings.notificationsGroup,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = if (hasNotifPermission) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-                else yaqeenColors.goldContainer,
-                border = BorderStroke(1.dp, yaqeenColors.border),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier.padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                        Icon(
-                            imageVector = Icons.Rounded.NotificationsActive,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = "${strings.notifPermissionStatus}: ${if (hasNotifPermission) strings.notifGranted else strings.notifNotGranted}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                    if (!hasNotifPermission) {
-                        Button(
-                            onClick = { requestNotifPermissionIfNeeded() },
-                            shape = RoundedCornerShape(10.dp)
-                        ) {
-                            Text(strings.grantPermission)
-                        }
-                    }
-                }
-            }
-
-            YaqeenSectionCard(modifier = Modifier.fillMaxWidth()) {
-                Column {
-                    YaqeenSwitchRow(
-                        title = strings.notifPersistentTitle,
-                        subtitle = strings.notifPersistentDesc,
-                        checked = notificationPrefs.persistentEnabled,
-                        onCheckedChange = { enabled ->
-                            if (enabled) requestNotifPermissionIfNeeded()
-                            onUpdateNotificationPrefs { it.copy(persistentEnabled = enabled) }
-                        },
-                        testTag = "switch_notif_persistent"
-                    )
-                    HorizontalDivider(color = yaqeenColors.border)
-
-                    YaqeenSwitchRow(
-                        title = strings.notifPrePrayerTitle,
-                        subtitle = strings.notifPrePrayerDesc,
-                        checked = notificationPrefs.prePrayerVoiceEnabled,
-                        onCheckedChange = { enabled ->
-                            if (enabled) requestNotifPermissionIfNeeded()
-                            onUpdateNotificationPrefs { it.copy(prePrayerVoiceEnabled = enabled) }
-                        },
-                        testTag = "switch_notif_pre_prayer"
-                    )
-                    AnimatedVisibility(visible = notificationPrefs.prePrayerVoiceEnabled) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Box(modifier = Modifier.weight(1f)) {
-                                YaqeenDropdown(
-                                    selectedItem = notificationPrefs.prePrayerMinutes,
-                                    items = listOf(5, 10, 15, 20),
-                                    itemLabel = { "$it ${strings.minutesBeforeLabel}" },
-                                    onItemSelected = { mins ->
-                                        onUpdateNotificationPrefs { it.copy(prePrayerMinutes = mins) }
-                                    }
-                                )
-                            }
-                            TextButton(onClick = {
-                                requestNotifPermissionIfNeeded()
-                                NotificationScheduler.triggerImmediateTest(
-                                    context,
-                                    PrayerAlarmReceiver.TYPE_PRE_PRAYER_VOICE,
-                                    schedule.nextPrayer.label,
-                                    notificationPrefs.fajrSpecialPhraseEnabled,
-                                    currentLang.code
-                                )
-                            }) { Text(strings.testNotification) }
-                        }
-                    }
-                    HorizontalDivider(color = yaqeenColors.border)
-
-                    YaqeenSwitchRow(
-                        title = strings.notifAdhanTitle,
-                        subtitle = strings.notifAdhanDesc,
-                        checked = notificationPrefs.adhanEnabled,
-                        onCheckedChange = { enabled ->
-                            if (enabled) requestNotifPermissionIfNeeded()
-                            onUpdateNotificationPrefs { it.copy(adhanEnabled = enabled) }
-                        },
-                        testTag = "switch_notif_adhan"
-                    )
-                    AnimatedVisibility(visible = notificationPrefs.adhanEnabled) {
-                        Column(modifier = Modifier.padding(bottom = 6.dp)) {
-                            YaqeenSwitchRow(
-                                title = strings.notifFajrPhraseTitle,
-                                checked = notificationPrefs.fajrSpecialPhraseEnabled,
-                                onCheckedChange = { enabled ->
-                                    onUpdateNotificationPrefs { it.copy(fajrSpecialPhraseEnabled = enabled) }
-                                },
-                                testTag = "switch_notif_fajr_phrase"
-                            )
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 14.dp),
-                                horizontalArrangement = Arrangement.End
-                            ) {
-                                TextButton(onClick = {
-                                    requestNotifPermissionIfNeeded()
-                                    NotificationScheduler.triggerImmediateTest(
-                                        context,
-                                        PrayerAlarmReceiver.TYPE_ADHAN,
-                                        strings.prayersFajr,
-                                        notificationPrefs.fajrSpecialPhraseEnabled,
-                                        currentLang.code
-                                    )
-                                }) { Text(strings.testNotification) }
-                            }
-                        }
-                    }
-                    HorizontalDivider(color = yaqeenColors.border)
-
-                    YaqeenSwitchRow(
-                        title = strings.notifSalawatTitle,
-                        subtitle = strings.notifSalawatDesc,
-                        checked = notificationPrefs.salawatEnabled,
-                        onCheckedChange = { enabled ->
-                            if (enabled) requestNotifPermissionIfNeeded()
-                            onUpdateNotificationPrefs { it.copy(salawatEnabled = enabled) }
-                        },
-                        testTag = "switch_notif_salawat"
-                    )
-                    AnimatedVisibility(visible = notificationPrefs.salawatEnabled) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Box(modifier = Modifier.weight(1f)) {
-                                YaqeenDropdown(
-                                    selectedItem = notificationPrefs.salawatIntervalMinutes,
-                                    items = listOf(15, 30, 60, 120),
-                                    itemLabel = { "$it ${strings.everyMinutesLabel}" },
-                                    onItemSelected = { mins ->
-                                        onUpdateNotificationPrefs { it.copy(salawatIntervalMinutes = mins) }
-                                    }
-                                )
-                            }
-                            TextButton(onClick = {
-                                requestNotifPermissionIfNeeded()
-                                NotificationScheduler.triggerImmediateTest(
-                                    context,
-                                    PrayerAlarmReceiver.TYPE_SALAWAT,
-                                    "",
-                                    notificationPrefs.fajrSpecialPhraseEnabled,
-                                    currentLang.code
-                                )
-                            }) { Text(strings.testNotification) }
-                        }
-                    }
-                    HorizontalDivider(color = yaqeenColors.border)
-
-                    YaqeenSwitchRow(
-                        title = strings.notifIqamahTitle,
-                        subtitle = strings.notifIqamahDesc,
-                        checked = notificationPrefs.iqamahEnabled,
-                        onCheckedChange = { enabled ->
-                            if (enabled) requestNotifPermissionIfNeeded()
-                            onUpdateNotificationPrefs { it.copy(iqamahEnabled = enabled) }
-                        },
-                        testTag = "switch_notif_iqamah"
-                    )
-                    AnimatedVisibility(visible = notificationPrefs.iqamahEnabled) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Box(modifier = Modifier.weight(1f)) {
-                                YaqeenDropdown(
-                                    selectedItem = notificationPrefs.iqamahDelayMinutes,
-                                    items = listOf(5, 10, 15, 20, 25),
-                                    itemLabel = { "$it ${strings.minutesAfterLabel}" },
-                                    onItemSelected = { mins ->
-                                        onUpdateNotificationPrefs { it.copy(iqamahDelayMinutes = mins) }
-                                    }
-                                )
-                            }
-                            TextButton(onClick = {
-                                requestNotifPermissionIfNeeded()
-                                NotificationScheduler.triggerImmediateTest(
-                                    context,
-                                    PrayerAlarmReceiver.TYPE_IQAMAH,
-                                    schedule.nextPrayer.label,
-                                    notificationPrefs.fajrSpecialPhraseEnabled,
-                                    currentLang.code
-                                )
-                            }) { Text(strings.testNotification) }
-                        }
-                    }
-                    HorizontalDivider(color = yaqeenColors.border)
-
-                    YaqeenSwitchRow(
-                        title = strings.notifAdhkarMorningEveningTitle,
-                        checked = notificationPrefs.adhkarMorningEveningEnabled,
-                        onCheckedChange = { enabled ->
-                            if (enabled) requestNotifPermissionIfNeeded()
-                            onUpdateNotificationPrefs { it.copy(adhkarMorningEveningEnabled = enabled) }
-                        },
-                        testTag = "switch_notif_adhkar_me"
-                    )
-                    HorizontalDivider(color = yaqeenColors.border)
-                    YaqeenSwitchRow(
-                        title = strings.notifAdhkarPostPrayerTitle,
-                        subtitle = strings.notifAdhkarPostPrayerDesc,
-                        checked = notificationPrefs.adhkarPostPrayerEnabled,
-                        onCheckedChange = { enabled ->
-                            if (enabled) requestNotifPermissionIfNeeded()
-                            onUpdateNotificationPrefs { it.copy(adhkarPostPrayerEnabled = enabled) }
-                        },
-                        testTag = "switch_notif_adhkar_post"
-                    )
-                    AnimatedVisibility(visible = notificationPrefs.adhkarPostPrayerEnabled) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 4.dp),
-                            horizontalArrangement = Arrangement.End
-                        ) {
-                            TextButton(onClick = {
-                                requestNotifPermissionIfNeeded()
-                                NotificationScheduler.triggerImmediateTest(
-                                    context,
-                                    PrayerAlarmReceiver.TYPE_ADHKAR_POST_PRAYER,
-                                    schedule.nextPrayer.label,
-                                    notificationPrefs.fajrSpecialPhraseEnabled,
-                                    currentLang.code
-                                )
-                            }) { Text(strings.testNotification) }
-                        }
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onNavigateHome) { Icon(Icons.Rounded.Home, "الرئيسية") }
+            Text("الإعدادات", style = MaterialTheme.typography.headlineSmall)
         }
+
+        Group("المظهر") {
+            val modes = listOf(ThemeMode.AUTO to "تلقائي", ThemeMode.LIGHT to "فاتح", ThemeMode.DARK to "داكن")
+            val swatches = modes.map { (mode, label) ->
+                Swatch(label, if (mode == ThemeMode.DARK) Color(0xFF171E2B) else Color(0xFFF4F0E9),
+                    skin.isEmpty() && themeMode == mode) { SkinStore.set(context, ""); onThemeModeSelected(mode) }
+            } + YaqeenSkins.map { s ->
+                Swatch(s.label, s.background, skin == s.key) { SkinStore.set(context, s.key) }
+            }
+            swatches.chunked(4).forEach { row ->
+                Row(Modifier.fillMaxWidth()) {
+                    row.forEach { item ->
+                        Column(
+                            Modifier.weight(1f).clickable(onClick = item.select).padding(vertical = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Box(
+                                Modifier.size(52.dp).background(item.color, CircleShape).border(
+                                    if (item.selected) 3.dp else 1.dp, LocalYaqeenColors.current.gold, CircleShape
+                                )
+                            )
+                            Text(item.label, style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                    repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+
+        Group("اللغة") {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppLanguage.entries.forEach {
+                    AssistChip({ onLanguageSelected(it) }, { Text(it.nativeName) })
+                }
+            }
+        }
+
+        Group("أوقات الصلاة") {
+            Text("الموقع الحالي: ${selectedCity.latitude.toString().take(7)}, ${selectedCity.longitude.toString().take(7)}")
+            Text("لتغيير الموقع افتح تبويب القبلة واضغط «موقعي»", style = MaterialTheme.typography.bodySmall)
+        }
+
+        Group("الإشعارات") {
+            val p = notificationPrefs
+            Toggle(Icons.Rounded.PushPin, "الإشعار الدائم", p.persistentEnabled) { v -> update { it.copy(persistentEnabled = v) } }
+            Toggle(Icons.Rounded.Notifications, "الأذان", p.adhanEnabled) { v -> update { it.copy(adhanEnabled = v) } }
+            Toggle(Icons.Rounded.RecordVoiceOver, "تنبيه قبل الصلاة (${p.prePrayerMinutes} د)", p.prePrayerVoiceEnabled) { v -> update { it.copy(prePrayerVoiceEnabled = v) } }
+            Minutes(listOf(5, 10, 15, 30), p.prePrayerMinutes) { v -> update { it.copy(prePrayerMinutes = v) } }
+            Toggle(Icons.Rounded.WbTwilight, "عبارة خاصة للفجر", p.fajrSpecialPhraseEnabled) { v -> update { it.copy(fajrSpecialPhraseEnabled = v) } }
+            Toggle(Icons.Rounded.Timer, "الإقامة (بعد ${p.iqamahDelayMinutes} د)", p.iqamahEnabled) { v -> update { it.copy(iqamahEnabled = v) } }
+            Minutes(listOf(10, 15, 20, 25), p.iqamahDelayMinutes) { v -> update { it.copy(iqamahDelayMinutes = v) } }
+            Toggle(Icons.Rounded.Favorite, "الصلاة على النبي ﷺ (كل ${p.salawatIntervalMinutes} د)", p.salawatEnabled) { v -> update { it.copy(salawatEnabled = v) } }
+            Minutes(listOf(15, 30, 60, 120), p.salawatIntervalMinutes) { v -> update { it.copy(salawatIntervalMinutes = v) } }
+            Toggle(Icons.Rounded.WbSunny, "أذكار الصباح والمساء", p.adhkarMorningEveningEnabled) { v -> update { it.copy(adhkarMorningEveningEnabled = v) } }
+            Toggle(Icons.Rounded.MenuBook, "أذكار بعد الصلاة", p.adhkarPostPrayerEnabled) { v -> update { it.copy(adhkarPostPrayerEnabled = v) } }
+        }
+    }
+}
+
+private class Swatch(val label: String, val color: Color, val selected: Boolean, val select: () -> Unit)
+
+@Composable
+private fun Group(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Text(title, color = LocalYaqeenColors.current.gold, style = MaterialTheme.typography.titleSmall)
+    YaqeenSectionCard(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), content = content)
+    }
+}
+
+@Composable
+private fun Toggle(icon: ImageVector, label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, tint = LocalYaqeenColors.current.gold)
+        Spacer(Modifier.width(12.dp))
+        Text(label, Modifier.weight(1f))
+        Switch(checked, onChange)
+    }
+}
+
+@Composable
+private fun Minutes(options: List<Int>, current: Int, onPick: (Int) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        options.forEach { FilterChip(it == current, { onPick(it) }, { Text("$it د") }) }
     }
 }

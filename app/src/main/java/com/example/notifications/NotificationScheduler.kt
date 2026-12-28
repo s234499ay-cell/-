@@ -507,6 +507,7 @@ object NotificationScheduler {
             context,
             PrayerAlarmReceiver::class.java
         ).apply {
+            addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
             putExtra(PrayerAlarmReceiver.EXTRA_TYPE, type)
             putExtra(
                 PrayerAlarmReceiver.EXTRA_PRAYER_NAME,
@@ -575,7 +576,11 @@ object NotificationScheduler {
     fun setAlarm(context: Context, at: Long, intent: PendingIntent) {
         val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         if (Build.VERSION.SDK_INT < 31 || manager.canScheduleExactAlarms()) {
-            manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
+            // منبه النظام: أدق نوع ولا يؤجله توفير البطارية
+            val open = PendingIntent.getActivity(
+                context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE
+            )
+            manager.setAlarmClock(AlarmManager.AlarmClockInfo(at, open), intent)
         } else {
             manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
         }

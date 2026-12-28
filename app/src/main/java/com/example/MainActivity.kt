@@ -1,5 +1,6 @@
 package com.example
 
+import com.example.ui.theme.yaqeenOrnament
 import com.example.ui.screens.AdhkarSiteScreen
 import androidx.compose.material.icons.rounded.Menu
 import com.example.ui.screens.MoreScreen
@@ -517,7 +518,8 @@ private fun YaqeenMainShell(
             modifier = Modifier
                 .fillMaxSize()
                 .then(screenInsets)
-                .padding(innerPadding),
+                .padding(innerPadding)
+                .yaqeenOrnament(com.example.ui.theme.LocalYaqeenColors.current.gold.copy(alpha = 0.09f)),
             enterTransition = {
                 if (reduceMotion) {
                     EnterTransition.None

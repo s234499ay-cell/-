@@ -328,6 +328,8 @@ fun HomeScreen(
                 }
             }
 
+            RamadanCountdown()
+
             // بطاقة التاريخ
             Surface(
                 modifier = Modifier.fillMaxWidth(),

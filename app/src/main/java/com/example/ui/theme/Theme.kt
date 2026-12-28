@@ -105,14 +105,16 @@ fun YaqeenTheme(
     content: @Composable () -> Unit
 ) {
     val systemDark = isSystemInDarkTheme()
-    val darkTheme = when (themeMode) {
+    val skinContext = LocalContext.current
+    val skin = YaqeenSkins.firstOrNull { it.key == SkinStore.key(skinContext) }
+    val darkTheme = skin?.dark ?: when (themeMode) {
         ThemeMode.AUTO -> systemDark
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
     }
 
-    val colorScheme = if (darkTheme) YaqeenDarkColorScheme else YaqeenLightColorScheme
-    val extendedColors = remember(darkTheme) {
+    val baseScheme = if (darkTheme) YaqeenDarkColorScheme else YaqeenLightColorScheme
+    val baseColors = remember(darkTheme) {
         if (darkTheme) {
             YaqeenExtendedColors(
                 gold = DarkGold,
@@ -133,6 +135,17 @@ fun YaqeenTheme(
             )
         }
     }
+
+    val colorScheme = if (skin == null) baseScheme else baseScheme.copy(
+        primary = skin.accent, secondary = skin.accent, onPrimary = skin.background,
+        background = skin.background, onBackground = skin.text,
+        surface = skin.card, onSurface = skin.text,
+        surfaceVariant = skin.card, onSurfaceVariant = skin.text
+    )
+    val extendedColors = if (skin == null) baseColors else baseColors.copy(
+        gold = skin.accent, cardSurface = skin.card, secondaryText = skin.text.copy(alpha = 0.75f),
+        border = skin.accent.copy(alpha = 0.35f)
+    )
 
     val context = LocalContext.current
     val reduceMotion = remember(context) {
