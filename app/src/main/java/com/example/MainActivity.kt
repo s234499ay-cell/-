@@ -1,5 +1,6 @@
 package com.example
 
+import com.example.ui.screens.AdhkarSiteScreen
 import androidx.compose.material.icons.rounded.Menu
 import com.example.ui.screens.MoreScreen
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -528,22 +529,7 @@ private fun YaqeenMainShell(
             }
 
             composable(AppSection.ADHKAR.route) {
-                AdhkarScreen(
-                    categories = dhikrCategories,
-                    subcategories = dhikrSubcategories,
-                    items = dhikrItems,
-                    counts = dhikrCounts,
-                    isOwner = isOwner,
-                    onNavigateHome = ::navigateHome,
-                    onIncrementCount = vm::incrementDhikrCount,
-                    onResetCount = vm::resetDhikrCount,
-                    onSaveCategory = vm::saveDhikrCategory,
-                    onDeleteCategory = vm::deleteDhikrCategory,
-                    onSaveSubcategory = vm::saveDhikrSubcategory,
-                    onDeleteSubcategory = vm::deleteDhikrSubcategory,
-                    onSaveDhikr = vm::saveDhikrItem,
-                    onDeleteDhikr = vm::deleteDhikrItem
-                )
+                AdhkarSiteScreen(onNavigateHome = ::navigateHome)
             }
 
             composable(AppSection.PRAYER_RULINGS.route) {
