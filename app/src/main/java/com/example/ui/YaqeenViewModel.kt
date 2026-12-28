@@ -356,7 +356,7 @@ class YaqeenViewModel(
 
     fun setCustomCoordinates(label: String, lat: Double, lon: Double) {
         viewModelScope.launch {
-            val tz = java.util.TimeZone.getDefault().rawOffset / 3600000.0
+            val tz = java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 3600000.0
 
             prefsRepo.setLocation(
                 "gps_location",

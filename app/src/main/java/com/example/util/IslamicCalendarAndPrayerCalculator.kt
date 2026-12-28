@@ -185,48 +185,18 @@ object IslamicCalendarAndPrayerCalculator {
         return sdf.format(Calendar.getInstance().time)
     }
 
-    fun calculateQiblaBearing(
-        latitude: Double,
-        longitude: Double
-    ): Double {
-        val lat1 = Math.toRadians(latitude)
-        val lon1 = Math.toRadians(longitude)
-        val lat2 = Math.toRadians(KAABA_LAT)
-        val lon2 = Math.toRadians(KAABA_LON)
-
-        val dLon = lon2 - lon1
-
-        val y = sin(dLon) * cos(lat2)
-
-        val x = cos(lat1) * sin(lat2) -
-            sin(lat1) * cos(lat2) * cos(dLon)
-
-        val bearing = Math.toDegrees(atan2(y, x))
-
-        return (bearing + 360.0) % 360.0
+    // حساب جيوديسي على مجسم الأرض WGS84: [المسافة بالمتر، اتجاه البداية]
+    private fun toKaaba(latitude: Double, longitude: Double): FloatArray {
+        val result = FloatArray(2)
+        android.location.Location.distanceBetween(latitude, longitude, KAABA_LAT, KAABA_LON, result)
+        return result
     }
 
-    fun calculateDistanceToKaabaKm(
-        latitude: Double,
-        longitude: Double
-    ): Double {
-        val earthRadius = 6371.0
+    fun calculateQiblaBearing(latitude: Double, longitude: Double): Double =
+        (toKaaba(latitude, longitude)[1] + 360.0) % 360.0
 
-        val dLat = Math.toRadians(KAABA_LAT - latitude)
-        val dLon = Math.toRadians(KAABA_LON - longitude)
-
-        val a = sin(dLat / 2) * sin(dLat / 2) +
-            cos(Math.toRadians(latitude)) *
-            cos(Math.toRadians(KAABA_LAT)) *
-            sin(dLon / 2) * sin(dLon / 2)
-
-        val c = 2 * atan2(
-            sqrt(a),
-            sqrt(1 - a)
-        )
-
-        return earthRadius * c
-    }
+    fun calculateDistanceToKaabaKm(latitude: Double, longitude: Double): Double =
+        toKaaba(latitude, longitude)[0] / 1000.0
 
     fun getGeographicDirectionLabel(
         bearing: Double,

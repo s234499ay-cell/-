@@ -50,6 +50,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -128,7 +129,7 @@ fun QiblaScreen(
                         SensorManager.getRotationMatrixFromVector(rotMatrix, event.values)
                         SensorManager.getOrientation(rotMatrix, orientation)
                         val deg = ((Math.toDegrees(orientation[0].toDouble()) + 360.0) % 360.0).toFloat()
-                        azimuth = azimuth * 0.8f + deg * 0.2f
+                        azimuth += (((deg - azimuth) % 360f + 540f) % 360f - 180f) * 0.15f
                     }
                     Sensor.TYPE_ACCELEROMETER -> {
                         System.arraycopy(event.values, 0, gravity, 0, 3)
@@ -146,7 +147,7 @@ fun QiblaScreen(
                         val orientation = FloatArray(3)
                         SensorManager.getOrientation(rMat, orientation)
                         val deg = ((Math.toDegrees(orientation[0].toDouble()) + 360.0) % 360.0).toFloat()
-                        azimuth = azimuth * 0.8f + deg * 0.2f
+                        azimuth += (((deg - azimuth) % 360f + 540f) % 360f - 180f) * 0.15f
                     }
                 }
             }
@@ -159,10 +160,10 @@ fun QiblaScreen(
         }
 
         if (rotationSensor != null) {
-            sensorManager.registerListener(listener, rotationSensor, SensorManager.SENSOR_DELAY_UI)
+            sensorManager.registerListener(listener, rotationSensor, SensorManager.SENSOR_DELAY_GAME)
         } else if (accelSensor != null && magnetSensor != null) {
-            sensorManager.registerListener(listener, accelSensor, SensorManager.SENSOR_DELAY_UI)
-            sensorManager.registerListener(listener, magnetSensor, SensorManager.SENSOR_DELAY_UI)
+            sensorManager.registerListener(listener, accelSensor, SensorManager.SENSOR_DELAY_GAME)
+            sensorManager.registerListener(listener, magnetSensor, SensorManager.SENSOR_DELAY_GAME)
         }
 
         onDispose {
@@ -170,22 +171,36 @@ fun QiblaScreen(
         }
     }
 
+    fun toast(message: String) =
+        android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show()
+
     @SuppressLint("MissingPermission")
     fun fetchDeviceLocation() {
         val client = LocationServices.getFusedLocationProviderClient(context)
-        client.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, null)
+        client.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
             .addOnSuccessListener { loc ->
                 if (loc != null) {
-                    val label = "${String.format(Locale.US, "%.2f", loc.latitude)}, ${String.format(Locale.US, "%.2f", loc.longitude)}"
+                    val label = String.format(Locale.US, "%.4f, %.4f", loc.latitude, loc.longitude)
                     onCustomCoordinates(label, loc.latitude, loc.longitude)
+                    toast("تم تحديد موقعك بدقة ±${loc.accuracy.roundToInt()} م")
+                } else {
+                    toast("تعذر تحديد الموقع، فعّل خدمة الموقع وحاول مرة أخرى")
                 }
             }
+            .addOnFailureListener { toast("تعذر تحديد الموقع") }
+    }
+
+    fun granted(permission: String) =
+        ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+
+    LaunchedEffect(Unit) {
+        if (granted(Manifest.permission.ACCESS_FINE_LOCATION)) fetchDeviceLocation()
     }
 
     val locationPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { result ->
+        if (result.values.any { it }) {
             permissionDeniedBanner = false
             fetchDeviceLocation()
         } else {
@@ -217,8 +232,22 @@ fun QiblaScreen(
         )
     }
 
+    val declination = remember(selectedCity) {
+        android.hardware.GeomagneticField(
+            selectedCity.latitude.toFloat(), selectedCity.longitude.toFloat(),
+            0f, System.currentTimeMillis()
+        ).declination
+    }
+    val heading = azimuth + declination
+    val offQibla = (((qiblaBearing.toFloat() - heading) % 360f + 540f) % 360f) - 180f
+    val facing = sensorAvailable && kotlin.math.abs(offQibla) <= 3f
+    val view = androidx.compose.ui.platform.LocalView.current
+    LaunchedEffect(facing) {
+        if (facing) view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+    }
+
     val compassRotation by animateFloatAsState(
-        targetValue = if (sensorAvailable) -azimuth else 0f,
+        targetValue = if (sensorAvailable) -heading else 0f,
         animationSpec = tween(durationMillis = if (reduceMotion) 0 else 180),
         label = "compassDial"
     )
@@ -260,15 +289,16 @@ fun QiblaScreen(
             ) {
                 Button(
                     onClick = {
-                        val granted = ContextCompat.checkSelfPermission(
-                            context,
-                            Manifest.permission.ACCESS_COARSE_LOCATION
-                        ) == PackageManager.PERMISSION_GRANTED
-                        if (granted) {
+                        if (granted(Manifest.permission.ACCESS_FINE_LOCATION)) {
                             permissionDeniedBanner = false
                             fetchDeviceLocation()
                         } else {
-                            locationPermissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                            locationPermissionLauncher.launch(
+                                arrayOf(
+                                    Manifest.permission.ACCESS_FINE_LOCATION,
+                                    Manifest.permission.ACCESS_COARSE_LOCATION
+                                )
+                            )
                         }
                     },
                     shape = RoundedCornerShape(12.dp),
@@ -295,6 +325,23 @@ fun QiblaScreen(
                     Spacer(Modifier.width(6.dp))
                     Text(strings.orChooseCityBtn)
                 }
+            }
+
+            if (sensorAvailable) {
+                Text(
+                    text = when {
+                        facing -> "✓ أنت متجه إلى القبلة"
+                        offQibla > 0 -> "لف يمينًا ${offQibla.roundToInt()}°"
+                        else -> "لف يسارًا ${(-offQibla).roundToInt()}°"
+                    },
+                    color = if (facing) yaqeenColors.gold else MaterialTheme.colorScheme.onBackground,
+                    style = MaterialTheme.typography.titleLarge
+                )
+                Text(
+                    "ضع الجوال مسطحًا وأبعده عن المعادن والمغناطيس",
+                    color = yaqeenColors.secondaryText,
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
 
             // Circular Qibla Compass
