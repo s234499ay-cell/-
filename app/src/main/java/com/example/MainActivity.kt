@@ -1,5 +1,6 @@
 package com.example
 
+import com.example.ui.screens.PrayerSiteScreen
 import com.example.ui.theme.yaqeenOrnament
 import com.example.ui.screens.AdhkarSiteScreen
 import androidx.compose.material.icons.rounded.Menu
@@ -561,13 +562,7 @@ private fun YaqeenMainShell(
             }
 
             composable(AppSection.PRAYER_RULINGS.route) {
-                PrayerRulingsScreen(
-                    rulings = prayerRulings,
-                    isOwner = isOwner,
-                    onNavigateHome = ::navigateHome,
-                    onSaveRuling = vm::savePrayerRuling,
-                    onDeleteRuling = vm::deletePrayerRuling
-                )
+                PrayerSiteScreen(onNavigateHome = ::navigateHome)
             }
 
             composable(AppSection.QIBLA.route) {
