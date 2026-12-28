@@ -15,6 +15,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.ui.platform.LocalView
+import kotlinx.coroutines.delay
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
@@ -57,10 +60,12 @@ private class MushafData(
 private fun digits(n: Int) = n.toString().map { "٠١٢٣٤٥٦٧٨٩"[it - '0'] }.joinToString("")
 
 @Composable
-fun QuranScreen(onExit: () -> Unit) {
+fun QuranScreen(onExit: () -> Unit, qiyam: Boolean = false, startKey: Int = 0) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("yaqeen_mushaf", Context.MODE_PRIVATE) }
-    var page by rememberSaveable { mutableIntStateOf(prefs.getInt("last", 1).coerceIn(1, 604)) }
+    val lastKey = if (qiyam) "last_qiyam" else "last"
+    var page by rememberSaveable { mutableIntStateOf(prefs.getInt(lastKey, 1).coerceIn(1, 604)) }
+    var startDone by rememberSaveable { mutableStateOf(startKey == 0) }
     var showIndex by rememberSaveable { mutableStateOf(false) }
     var bookmarks by remember {
         mutableStateOf(prefs.getStringSet("bookmarks", emptySet())!!.map { it.toInt() }.toSet())
@@ -86,6 +91,11 @@ fun QuranScreen(onExit: () -> Unit) {
                 Box(Modifier.fillMaxSize(), Alignment.Center) { Text("تعذر تحميل المصحف") }
             data == null ->
                 Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
+            // فتح المصحف على آية مختارة
+            !startDone -> SideEffect {
+                page = data.pageOf(startKey / 1000, startKey % 1000)
+                startDone = true
+            }
             else -> {
                 var bars by remember { mutableStateOf(false) }
                 var sheet by remember { mutableStateOf("") }
@@ -99,7 +109,7 @@ fun QuranScreen(onExit: () -> Unit) {
                             data, page, bookmarks,
                             onPage = {
                                 page = it
-                                prefs.edit().putInt("last", it).apply()
+                                prefs.edit().putInt(lastKey, it).apply()
                             },
                             onBookmark = {
                                 bookmarks = if (it in bookmarks) bookmarks - it else bookmarks + it
@@ -107,7 +117,8 @@ fun QuranScreen(onExit: () -> Unit) {
                             },
                             onTap = { bars = !bars },
                             selected = selected,
-                            onAyah = { selected = it }
+                            onAyah = { selected = it },
+                            continuous = qiyam
                         )
                     }
                     if (bars) {
@@ -276,7 +287,8 @@ private fun Reader(
     onBookmark: (Int) -> Unit,
     onTap: () -> Unit,
     selected: Int,
-    onAyah: (Int) -> Unit
+    onAyah: (Int) -> Unit,
+    continuous: Boolean
 ) {
     val context = LocalContext.current
     val font = remember {
@@ -286,26 +298,23 @@ private fun Reader(
     val paper = if (dark) Color(0xFF171E2B) else Color(0xFFF4F0E9)
     val ink = if (dark) Color(0xFFF4F0E9) else Color(0xFF1E2433)
     val accent = if (dark) Color(0xFFB49A78) else Color(0xFF7A6342)
-    val pager = rememberPagerState(initialPage = start - 1) { data.pages.size }
-    LaunchedEffect(pager.currentPage) { onPage(pager.currentPage + 1) }
-
-    HorizontalPager(state = pager, modifier = Modifier.fillMaxSize().background(paper)) { index ->
+    val pageView: @Composable (Int, Modifier) -> Unit = { index, pageModifier ->
         val number = index + 1
         val onThisPage = data.meta.ayahs.filter { it.page == number }
         val first = onThisPage.first()
         val quarter = data.meta.quarters.indexOfFirst { data.pageOf(it.surahNumber, it.ayahNumber) == number }
 
         Column(
-            Modifier.fillMaxSize()
+            pageModifier
                 .combinedClickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     onClick = onTap,
                     onLongClick = { onBookmark(number) }
                 )
-                .padding(horizontal = 8.dp, vertical = 6.dp)
+                .padding(horizontal = 8.dp, vertical = if (continuous) 0.dp else 6.dp)
         ) {
-            Row(
+            if (!continuous) Row(
                 Modifier.fillMaxWidth().height(36.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
@@ -335,11 +344,14 @@ private fun Reader(
             }
             PageLines(
                 data.pages[index].lines, keys, shade, onTap, onAyah,
-                font, ink, accent, Modifier.weight(1f).fillMaxWidth()
+                font, ink, accent,
+                if (continuous) Modifier.fillMaxWidth().height(46.dp * data.pages[index].lines.size)
+                else Modifier.weight(1f).fillMaxWidth(),
+                minLines = if (continuous) 1 else 15
             )
             val hizb = if (quarter < 0) "" else
                 "  |  " + listOf("", "¼ ", "½ ", "¾ ")[quarter % 4] + "الحزب ${digits(quarter / 4 + 1)}"
-            Text(
+            if (!continuous) Text(
                 digits(number) + hizb + "  |  صفحة " + if (number % 2 == 1) "يمنى" else "يسرى",
                 color = accent,
                 style = MaterialTheme.typography.labelMedium,
@@ -348,6 +360,42 @@ private fun Reader(
                     .border(1.dp, accent, RoundedCornerShape(50))
                     .padding(horizontal = 18.dp, vertical = 3.dp)
             )
+        }
+    }
+
+    if (continuous) {
+        // مصحف القيام: تمريرة واحدة متصلة
+        val list = rememberLazyListState(start - 1)
+        LaunchedEffect(list.firstVisibleItemIndex) { onPage(list.firstVisibleItemIndex + 1) }
+        var playing by remember { mutableStateOf(false) }
+        var speed by remember { mutableFloatStateOf(1.5f) }
+        val view = LocalView.current
+        val step = with(LocalDensity.current) { 1.dp.toPx() }
+        DisposableEffect(playing) {
+            view.keepScreenOn = playing
+            onDispose { view.keepScreenOn = false }
+        }
+        // التمرير التلقائي: السرعة بوحدة dp لكل 40 ملي ثانية
+        LaunchedEffect(playing, speed) {
+            while (playing) {
+                list.scrollBy(speed * step)
+                delay(40)
+            }
+        }
+        Column(Modifier.fillMaxSize().background(paper)) {
+            LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list) {
+                items(data.pages.size) { pageView(it, Modifier.fillMaxWidth()) }
+            }
+            Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextButton({ playing = !playing }) { Text(if (playing) "إيقاف" else "تمرير تلقائي", color = accent) }
+                Slider(speed, { speed = it }, Modifier.weight(1f), valueRange = 0.5f..5f)
+            }
+        }
+    } else {
+        val pager = rememberPagerState(initialPage = start - 1) { data.pages.size }
+        LaunchedEffect(pager.currentPage) { onPage(pager.currentPage + 1) }
+        HorizontalPager(state = pager, modifier = Modifier.fillMaxSize().background(paper)) {
+            pageView(it, Modifier.fillMaxSize())
         }
     }
 }
@@ -361,13 +409,13 @@ private fun PageLines(
     shade: (Int) -> Color,
     onTap: () -> Unit,
     onAyah: (Int) -> Unit,
-    font: FontFamily, ink: Color, accent: Color, modifier: Modifier) {
+    font: FontFamily, ink: Color, accent: Color, modifier: Modifier, minLines: Int) {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
 
     BoxWithConstraints(modifier) {
         val width = constraints.maxWidth.toFloat()
-        val slot = constraints.maxHeight.toFloat() / maxOf(lines.size, 15)
+        val slot = constraints.maxHeight.toFloat() / maxOf(lines.size, minLines)
         val widths = remember(lines, font) {
             lines.map { measurer.measure(it.trim(), TextStyle(fontFamily = font, fontSize = 40.sp), softWrap = false).size.width.toFloat() }
         }
@@ -387,7 +435,7 @@ private fun PageLines(
                         Text(line, style = style.copy(fontSize = size * 0.85f), maxLines = 1)
                     }
                 } else {
-                    val fill = widths[i] / widths.max() > 0.7f && !basmala
+                    val fill = !basmala && lines.size >= 10 && widths[i] / widths.max() > 0.5f
                     // توسيع الحروف قليلًا بدل ترك فراغات كبيرة
                     val stretch = if (fill) (width * 0.97f / (widths[i] * px / base)).coerceIn(1f, 1.25f) else 1f
                     val wordStyle = style.copy(textGeometricTransform = TextGeometricTransform(scaleX = stretch))
@@ -396,6 +444,9 @@ private fun PageLines(
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        if (!fill) {
+                            Box(Modifier.weight(1f).fillMaxHeight().background(shade(keys[i].firstOrNull() ?: 0)))
+                        }
                         line.split(' ').filter { it.isNotEmpty() }.forEachIndexed { w, word ->
                             val key = keys[i].getOrElse(w) { 0 }
                             val color = shade(key)
@@ -421,6 +472,9 @@ private fun PageLines(
                                     AyahMark(word.substring(mark + 1).trim(), accent, ink, with(density) { (px * 1.15f).toDp() })
                                 }
                             }
+                        }
+                        if (!fill) {
+                            Box(Modifier.weight(1f).fillMaxHeight().background(shade(keys[i].lastOrNull() ?: 0)))
                         }
                     }
                 }

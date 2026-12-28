@@ -26,7 +26,11 @@ class MushafActivity : ComponentActivity() {
             val themeMode by preferences.themeModeFlow.collectAsState(ThemeMode.AUTO)
             YaqeenTheme(themeMode = themeMode) {
                 Surface {
-                    Box(Modifier.systemBarsPadding()) { QuranScreen(onExit = ::finish) }
+                    Box(Modifier.systemBarsPadding()) { QuranScreen(
+                            onExit = ::finish,
+                            qiyam = intent.getBooleanExtra("qiyam", false),
+                            startKey = intent.getIntExtra("ayah", 0)
+                        ) }
                 }
             }
         }

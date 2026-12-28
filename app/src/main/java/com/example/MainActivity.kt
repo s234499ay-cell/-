@@ -97,7 +97,7 @@ import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.PrayerRulingsScreen
 import com.example.ui.screens.ProfileScreen
 import com.example.ui.screens.QiblaScreen
-import com.example.ui.screens.QuranScreen
+import com.example.ui.screens.QuranHubScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.theme.LocalReduceMotion
 import com.example.ui.theme.YaqeenTheme
@@ -426,15 +426,7 @@ private fun YaqeenMainShell(
         } ?: AppSection.HOME
     }
 
-    val mushafContext = androidx.compose.ui.platform.LocalContext.current
-
     fun navigateToSection(section: AppSection) {
-        if (section == AppSection.QURAN) {
-            mushafContext.startActivity(
-                android.content.Intent(mushafContext, MushafActivity::class.java)
-            )
-            return
-        }
         if (currentRoute == section.route) return
 
         navController.navigate(section.route) {
@@ -532,7 +524,7 @@ private fun YaqeenMainShell(
             }
 
             composable(AppSection.QURAN.route) {
-                QuranScreen(onExit = ::navigateHome)
+                QuranHubScreen()
             }
 
             composable(AppSection.ADHKAR.route) {
