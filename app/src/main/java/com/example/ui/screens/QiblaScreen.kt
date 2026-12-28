@@ -3,88 +3,51 @@ package com.example.ui.screens
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
-import android.hardware.Sensor
-import android.hardware.SensorEvent
-import android.hardware.SensorEventListener
-import android.hardware.SensorManager
+import android.hardware.*
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.Bundle
+import android.os.Looper
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.LocationCity
-import androidx.compose.material.icons.rounded.MyLocation
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.WarningAmber
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import com.example.R
 import com.example.data.DefaultIslamicContent
-import com.example.localization.LocalAppLanguage
-import com.example.localization.LocalAppStrings
 import com.example.model.CityOption
 import com.example.ui.components.YaqeenSectionCard
-import com.example.ui.theme.LocalReduceMotion
 import com.example.ui.theme.LocalYaqeenColors
+import com.example.ui.theme.yaqeenOrnament
 import com.example.util.IslamicCalendarAndPrayerCalculator
-import com.google.android.gms.location.LocationServices
-import com.google.android.gms.location.Priority
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
+
+private fun wrap(deg: Float) = ((deg % 360f) + 540f) % 360f - 180f
 
 @Composable
 fun QiblaScreen(
@@ -92,531 +55,261 @@ fun QiblaScreen(
     onSelectCity: (CityOption) -> Unit,
     onCustomCoordinates: (String, Double, Double) -> Unit
 ) {
-    val strings = LocalAppStrings.current
-    val lang = LocalAppLanguage.current
-    val yaqeenColors = LocalYaqeenColors.current
-    val reduceMotion = LocalReduceMotion.current
     val context = LocalContext.current
+    val manager = remember { context.getSystemService(Context.LOCATION_SERVICE) as LocationManager }
+    var status by remember { mutableStateOf("") }
+    var best by remember { mutableStateOf<Location?>(null) }
+    var request by remember { mutableIntStateOf(0) }
+    var pickCity by remember { mutableStateOf(false) }
+
+    fun granted() = listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+        .any { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
+
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        if (granted()) request++ else status = "لم يُسمح بالموقع. فعّله من إعدادات التطبيق"
+    }
+    LaunchedEffect(Unit) {
+        if (granted()) request++
+        else permission.launch(
+            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+        )
+    }
+
+    // موقع الجوال مباشرة (GPS والشبكة) دون خدمات Google
+    @SuppressLint("MissingPermission")
+    DisposableEffect(request) {
+        val listener = object : LocationListener {
+            override fun onLocationChanged(location: Location) {
+                val old = best
+                if (old != null && location.accuracy > old.accuracy &&
+                    location.time - old.time < 30_000
+                ) return
+                best = location
+                status = "دقة موقعك ±${location.accuracy.roundToInt()} م"
+                if (old == null || location.distanceTo(old) > 50) {
+                    onCustomCoordinates(
+                        String.format(Locale.US, "%.4f, %.4f", location.latitude, location.longitude),
+                        location.latitude, location.longitude
+                    )
+                }
+            }
+            override fun onProviderEnabled(provider: String) {}
+            override fun onProviderDisabled(provider: String) {}
+            @Deprecated("Deprecated in Java")
+            override fun onStatusChanged(provider: String?, state: Int, extras: Bundle?) {}
+        }
+        if (request > 0 && granted()) {
+            val providers = manager.getProviders(true).filter { it != LocationManager.PASSIVE_PROVIDER }
+            if (providers.isEmpty()) status = "خدمة الموقع مغلقة، شغّلها من الزر بالأسفل"
+            else status = "جارٍ تحديد موقعك… اقترب من نافذة أو مكان مفتوح"
+            providers.forEach {
+                runCatching {
+                    manager.requestLocationUpdates(it, 1000L, 0f, listener, Looper.getMainLooper())
+                    manager.getLastKnownLocation(it)?.let { last ->
+                        if (System.currentTimeMillis() - last.time < 600_000) listener.onLocationChanged(last)
+                    }
+                }
+            }
+        }
+        onDispose { manager.removeUpdates(listener) }
+    }
 
     var azimuth by remember { mutableFloatStateOf(0f) }
-    var sensorAvailable by remember { mutableStateOf(true) }
-    var sensorLowAccuracy by remember { mutableStateOf(false) }
-    var permissionDeniedBanner by remember { mutableStateOf(false) }
-    var showCityPicker by remember { mutableStateOf(false) }
-    var sensorAccuracy by remember { mutableIntStateOf(SensorManager.SENSOR_STATUS_ACCURACY_HIGH) }
-
-    // Real device SensorManager (§16) — never fake rotation when sensors are missing
-    DisposableEffect(context) {
-        val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
-        val rotationSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
-        val accelSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
-        val magnetSensor = sensorManager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)
-
-        val hasSensors = rotationSensor != null || (accelSensor != null && magnetSensor != null)
-        sensorAvailable = hasSensors
-
+    var hasCompass by remember { mutableStateOf(true) }
+    var weak by remember { mutableStateOf(false) }
+    var disturbed by remember { mutableStateOf(false) }
+    DisposableEffect(Unit) {
+        val sensors = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        val rotation = sensors.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+        val magnet = sensors.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)
+        val accel = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+        hasCompass = magnet != null && (rotation != null || accel != null)
         val gravity = FloatArray(3)
-        val geomagnetic = FloatArray(3)
-        var hasGravity = false
-        var hasMagnet = false
-
+        val field = FloatArray(3)
+        val matrix = FloatArray(9)
+        fun publish() {
+            val out = FloatArray(3)
+            SensorManager.getOrientation(matrix, out)
+            val deg = Math.toDegrees(out[0].toDouble()).toFloat()
+            azimuth += wrap(deg - azimuth) * 0.12f
+        }
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
+                val v = event.values
                 when (event.sensor.type) {
                     Sensor.TYPE_ROTATION_VECTOR -> {
-                        val rotMatrix = FloatArray(9)
-                        val orientation = FloatArray(3)
-                        SensorManager.getRotationMatrixFromVector(rotMatrix, event.values)
-                        SensorManager.getOrientation(rotMatrix, orientation)
-                        val deg = ((Math.toDegrees(orientation[0].toDouble()) + 360.0) % 360.0).toFloat()
-                        azimuth += (((deg - azimuth) % 360f + 540f) % 360f - 180f) * 0.15f
+                        SensorManager.getRotationMatrixFromVector(matrix, v)
+                        publish()
                     }
-                    Sensor.TYPE_ACCELEROMETER -> {
-                        System.arraycopy(event.values, 0, gravity, 0, 3)
-                        hasGravity = true
-                    }
+                    Sensor.TYPE_ACCELEROMETER -> v.copyInto(gravity, 0, 0, 3)
                     Sensor.TYPE_MAGNETIC_FIELD -> {
-                        System.arraycopy(event.values, 0, geomagnetic, 0, 3)
-                        hasMagnet = true
-                    }
-                }
-                if (rotationSensor == null && hasGravity && hasMagnet) {
-                    val rMat = FloatArray(9)
-                    val iMat = FloatArray(9)
-                    if (SensorManager.getRotationMatrix(rMat, iMat, gravity, geomagnetic)) {
-                        val orientation = FloatArray(3)
-                        SensorManager.getOrientation(rMat, orientation)
-                        val deg = ((Math.toDegrees(orientation[0].toDouble()) + 360.0) % 360.0).toFloat()
-                        azimuth += (((deg - azimuth) % 360f + 540f) % 360f - 180f) * 0.15f
+                        v.copyInto(field, 0, 0, 3)
+                        val strength = sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])
+                        disturbed = strength < 25f || strength > 65f
+                        if (rotation == null && SensorManager.getRotationMatrix(matrix, null, gravity, field)) publish()
                     }
                 }
             }
-
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {
-                sensorAccuracy = accuracy
-                sensorLowAccuracy = accuracy == SensorManager.SENSOR_STATUS_UNRELIABLE ||
-                    accuracy == SensorManager.SENSOR_STATUS_ACCURACY_LOW
-            }
-        }
-
-        if (rotationSensor != null) {
-            sensorManager.registerListener(listener, rotationSensor, SensorManager.SENSOR_DELAY_GAME)
-        } else if (accelSensor != null && magnetSensor != null) {
-            sensorManager.registerListener(listener, accelSensor, SensorManager.SENSOR_DELAY_GAME)
-            sensorManager.registerListener(listener, magnetSensor, SensorManager.SENSOR_DELAY_GAME)
-        }
-
-        onDispose {
-            sensorManager.unregisterListener(listener)
-        }
-    }
-
-    fun toast(message: String) =
-        android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show()
-
-    @SuppressLint("MissingPermission")
-    fun fetchDeviceLocation() {
-        val client = LocationServices.getFusedLocationProviderClient(context)
-        client.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
-            .addOnSuccessListener { loc ->
-                if (loc != null) {
-                    val label = String.format(Locale.US, "%.4f, %.4f", loc.latitude, loc.longitude)
-                    onCustomCoordinates(label, loc.latitude, loc.longitude)
-                    toast("تم تحديد موقعك بدقة ±${loc.accuracy.roundToInt()} م")
-                } else {
-                    toast("تعذر تحديد الموقع، فعّل خدمة الموقع وحاول مرة أخرى")
+                if (sensor?.type == Sensor.TYPE_MAGNETIC_FIELD) {
+                    weak = accuracy <= SensorManager.SENSOR_STATUS_ACCURACY_LOW
                 }
             }
-            .addOnFailureListener { toast("تعذر تحديد الموقع") }
-    }
-
-    fun granted(permission: String) =
-        ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
-
-    LaunchedEffect(Unit) {
-        if (granted(Manifest.permission.ACCESS_FINE_LOCATION)) fetchDeviceLocation()
-    }
-
-    val locationPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestMultiplePermissions()
-    ) { result ->
-        if (result.values.any { it }) {
-            permissionDeniedBanner = false
-            fetchDeviceLocation()
-        } else {
-            permissionDeniedBanner = true
         }
+        listOfNotNull(rotation, magnet, if (rotation == null) accel else null).forEach {
+            sensors.registerListener(listener, it, SensorManager.SENSOR_DELAY_GAME)
+        }
+        onDispose { sensors.unregisterListener(listener) }
     }
 
-    val qiblaBearing = remember(selectedCity) {
-        IslamicCalendarAndPrayerCalculator.calculateQiblaBearing(
-            selectedCity.latitude,
-            selectedCity.longitude
-        )
-    }
-    val distanceKm = remember(selectedCity) {
-        IslamicCalendarAndPrayerCalculator.calculateDistanceToKaabaKm(
-            selectedCity.latitude,
-            selectedCity.longitude
-        )
-    }
-    val directionLabel = remember(qiblaBearing, strings) {
-        IslamicCalendarAndPrayerCalculator.getGeographicDirectionLabel(qiblaBearing, strings)
-    }
-    val prayerSchedule = remember(selectedCity, strings) {
-        IslamicCalendarAndPrayerCalculator.calculateTodayPrayerSchedule(
-            selectedCity.latitude,
-            selectedCity.longitude,
-            selectedCity.timezoneHours,
-            strings
-        )
-    }
-
-    val declination = remember(selectedCity) {
-        android.hardware.GeomagneticField(
-            selectedCity.latitude.toFloat(), selectedCity.longitude.toFloat(),
-            0f, System.currentTimeMillis()
-        ).declination
+    val lat = selectedCity.latitude
+    val lon = selectedCity.longitude
+    val qibla = IslamicCalendarAndPrayerCalculator.calculateQiblaBearing(lat, lon).toFloat()
+    val distance = IslamicCalendarAndPrayerCalculator.calculateDistanceToKaabaKm(lat, lon)
+    val declination = remember(lat, lon) {
+        GeomagneticField(lat.toFloat(), lon.toFloat(), 0f, System.currentTimeMillis()).declination
     }
     val heading = azimuth + declination
-    val offQibla = (((qiblaBearing.toFloat() - heading) % 360f + 540f) % 360f) - 180f
-    val facing = sensorAvailable && kotlin.math.abs(offQibla) <= 3f
-    val view = androidx.compose.ui.platform.LocalView.current
+    val off = wrap(qibla - heading)
+    val facing = hasCompass && abs(off) <= 3f
+    val view = LocalView.current
     LaunchedEffect(facing) {
         if (facing) view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
     }
 
-    val compassRotation by animateFloatAsState(
-        targetValue = if (sensorAvailable) -heading else 0f,
-        animationSpec = tween(durationMillis = if (reduceMotion) 0 else 180),
-        label = "compassDial"
-    )
-    val qiblaNeedleAngle = qiblaBearing.toFloat()
+    val gold = LocalYaqeenColors.current.gold
+    val navy = Color(0xFF263044)
+    val ivory = Color(0xFFF4F0E9)
+    val ring = if (facing) Color(0xFF4CAF7A) else Color(0xFFB49A78)
 
-    val primaryColor = MaterialTheme.colorScheme.primary
-    val goldColor = yaqeenColors.gold
-    val borderColor = yaqeenColors.border
-    val secondaryText = yaqeenColors.secondaryText
-
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.TopCenter
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Column(
-            modifier = Modifier
-                .widthIn(max = 680.dp)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp)
-                .navigationBarsPadding(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            // Honest Warnings (§16)
-            if (!sensorAvailable) {
-                WarningBanner(strings.sensorUnavailableWarning)
-            } else if (sensorLowAccuracy || sensorAccuracy == SensorManager.SENSOR_STATUS_UNRELIABLE) {
-                WarningBanner(strings.calibrationGuideWarning)
-            }
-            if (permissionDeniedBanner) {
-                WarningBanner(strings.locationPermissionDenied)
-            }
-
-            // Location Action Row: «موقعي» + «أو اختر مدينة»
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Button(
-                    onClick = {
-                        if (granted(Manifest.permission.ACCESS_FINE_LOCATION)) {
-                            permissionDeniedBanner = false
-                            fetchDeviceLocation()
-                        } else {
-                            locationPermissionLauncher.launch(
-                                arrayOf(
-                                    Manifest.permission.ACCESS_FINE_LOCATION,
-                                    Manifest.permission.ACCESS_COARSE_LOCATION
-                                )
-                            )
-                        }
-                    },
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
-                        .testTag("qibla_my_location_button")
-                ) {
-                    Icon(Icons.Rounded.MyLocation, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(strings.myLocationBtn)
-                }
-
-                OutlinedButton(
-                    onClick = { showCityPicker = true },
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, borderColor),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
-                        .testTag("qibla_choose_city_button")
-                ) {
-                    Icon(Icons.Rounded.LocationCity, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(strings.orChooseCityBtn)
-                }
-            }
-
-            if (sensorAvailable) {
-                Text(
-                    text = when {
-                        facing -> "✓ أنت متجه إلى القبلة"
-                        offQibla > 0 -> "لف يمينًا ${offQibla.roundToInt()}°"
-                        else -> "لف يسارًا ${(-offQibla).roundToInt()}°"
-                    },
-                    color = if (facing) yaqeenColors.gold else MaterialTheme.colorScheme.onBackground,
-                    style = MaterialTheme.typography.titleLarge
-                )
-                Text(
-                    "ضع الجوال مسطحًا وأبعده عن المعادن والمغناطيس",
-                    color = yaqeenColors.secondaryText,
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-
-            // Circular Qibla Compass
-            YaqeenSectionCard(modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(0.72f)
-                            .widthIn(max = 260.dp)
-                            .aspectRatio(1f),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            val center = Offset(size.width / 2f, size.height / 2f)
-                            val radius = size.minDimension / 2f - 16f
-
-                            // Outer circle
-                            drawCircle(
-                                color = borderColor,
-                                radius = radius,
-                                center = center,
-                                style = Stroke(width = 4f)
-                            )
-                            drawCircle(
-                                color = primaryColor.copy(alpha = 0.06f),
-                                radius = radius - 10f,
-                                center = center
-                            )
-
-                            rotate(degrees = compassRotation, pivot = center) {
-                                // Degree ticks
-                                for (deg in 0 until 360 step 15) {
-                                    val isMajor = deg % 90 == 0
-                                    val tickLen = if (isMajor) 18f else 9f
-                                    rotate(degrees = deg.toFloat(), pivot = center) {
-                                        drawLine(
-                                            color = if (deg == 0) primaryColor else secondaryText.copy(alpha = 0.55f),
-                                            start = Offset(center.x, center.y - radius),
-                                            end = Offset(center.x, center.y - radius + tickLen),
-                                            strokeWidth = if (isMajor) 5f else 2.5f,
-                                            cap = StrokeCap.Round
-                                        )
-                                    }
-                                }
-
-                                // Qibla Needle & Kaaba marker
-                                rotate(degrees = qiblaNeedleAngle, pivot = center) {
-                                    drawLine(
-                                        color = goldColor,
-                                        start = center,
-                                        end = Offset(center.x, center.y - radius + 34f),
-                                        strokeWidth = 8f,
-                                        cap = StrokeCap.Round
-                                    )
-                                    val arrowPath = Path().apply {
-                                        moveTo(center.x, center.y - radius + 16f)
-                                        lineTo(center.x - 14f, center.y - radius + 44f)
-                                        lineTo(center.x + 14f, center.y - radius + 44f)
-                                        close()
-                                    }
-                                    drawPath(arrowPath, color = goldColor)
-                                }
-                            }
-
-                            // Center dot
-                            drawCircle(color = primaryColor, radius = 12f, center = center)
-                        }
-
-                        // Kaaba icon badge centered
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = yaqeenColors.cardSurface,
-                            border = BorderStroke(1.dp, goldColor),
-                            modifier = Modifier.size(34.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_kaaba),
-                                    contentDescription = strings.navQibla,
-                                    tint = primaryColor,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(Modifier.height(10.dp))
-                    Text(
-                        text = "${qiblaBearing.roundToInt()}° $directionLabel",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = primaryColor
-                    )
-                    Text(
-                        text = "${strings.currentLocationLabel}: ${selectedCity.nameAr.ifBlank { selectedCity.nameEn }}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = yaqeenColors.secondaryText
-                    )
-                }
-            }
-
-            // Metrics Row: Angle, Direction, Distance to Kaaba
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                QiblaStatCard(
-                    title = strings.qiblaAngleLabel,
-                    value = String.format(Locale.US, "%.1f°", qiblaBearing),
-                    modifier = Modifier.weight(1f)
-                )
-                QiblaStatCard(
-                    title = strings.directionLabel,
-                    value = directionLabel,
-                    modifier = Modifier.weight(1f)
-                )
-                QiblaStatCard(
-                    title = strings.distanceToKaabaLabel,
-                    value = "${distanceKm.roundToInt()} ${strings.kmUnit}",
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            // Today's Prayer Times Card for current location
-            YaqeenSectionCard(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Text(
-                        text = "${strings.nextPrayerLabel}: ${prayerSchedule.nextPrayer.label} (${prayerSchedule.nextPrayer.formatted()})",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = primaryColor
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        prayerSchedule.slots.forEach { slot ->
-                            val isNext = slot.id == prayerSchedule.nextPrayer.id
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(
-                                    text = slot.label,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (isNext) goldColor else yaqeenColors.secondaryText,
-                                    fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal
-                                )
-                                Text(
-                                    text = slot.formatted(),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = if (isNext) FontWeight.Bold else FontWeight.SemiBold,
-                                    color = if (isNext) primaryColor else MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    if (showCityPicker) {
-        var query by remember { mutableStateOf("") }
-        val filteredCities = remember(query) {
-            if (query.isBlank()) DefaultIslamicContent.cities
-            else DefaultIslamicContent.cities.filter {
-                it.nameAr.contains(query, ignoreCase = true) ||
-                    it.nameEn.contains(query, ignoreCase = true) ||
-                    it.countryAr.contains(query, ignoreCase = true) ||
-                    it.countryEn.contains(query, ignoreCase = true)
-            }
-        }
-        AlertDialog(
-            onDismissRequest = { showCityPicker = false },
-            title = { Text(strings.orChooseCityBtn) },
-            text = {
-                Column {
-                    OutlinedTextField(
-                        value = query,
-                        onValueChange = { query = it },
-                        placeholder = { Text(strings.searchCityHint) },
-                        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                        singleLine = true,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("city_search_input")
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
-                        items(filteredCities, key = { it.id }) { city ->
-                            TextButton(
-                                onClick = {
-                                    onSelectCity(city)
-                                    showCityPicker = false
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(
-                                    text = city.localizedName(lang),
-                                    modifier = Modifier.fillMaxWidth(),
-                                    textAlign = TextAlign.Start
-                                )
-                            }
-                        }
-                    }
-                }
+        Text("القبلة", style = MaterialTheme.typography.headlineSmall)
+        Text(
+            when {
+                !hasCompass -> "جوالك لا يحتوي حساس بوصلة"
+                facing -> "✓ أنت متجه إلى القبلة"
+                off > 0 -> "لف يمينًا ${off.roundToInt()}°"
+                else -> "لف يسارًا ${(-off).roundToInt()}°"
             },
-            confirmButton = {
-                TextButton(onClick = { showCityPicker = false }) { Text(strings.cancelAction) }
-            }
+            color = if (facing) ring else gold, style = MaterialTheme.typography.titleLarge
         )
-    }
-}
 
-@Composable
-private fun QiblaStatCard(
-    title: String,
-    value: String,
-    modifier: Modifier = Modifier
-) {
-    val yaqeenColors = LocalYaqeenColors.current
-    YaqeenSectionCard(modifier = modifier) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
+        Canvas(Modifier.fillMaxWidth(0.92f).aspectRatio(1f)) {
+            val r = size.minDimension / 2f
+            val top = center.y - r
+            drawCircle(navy, r)
+            drawCircle(ring, r - 3.dp.toPx(), style = Stroke(5.dp.toPx()))
+            drawCircle(ring.copy(alpha = 0.4f), r * 0.72f, style = Stroke(1.dp.toPx()))
+            val paint = android.graphics.Paint().apply {
+                color = ivory.toArgb()
+                textSize = r * 0.11f
+                textAlign = android.graphics.Paint.Align.CENTER
+                isAntiAlias = true
+            }
+            rotate(-heading) {
+                for (deg in 0 until 360 step 5) rotate(deg.toFloat()) {
+                    drawLine(
+                        ivory.copy(alpha = if (deg % 30 == 0) 0.9f else 0.35f),
+                        Offset(center.x, top + 10.dp.toPx()),
+                        Offset(center.x, top + (if (deg % 30 == 0) 22.dp else 16.dp).toPx()), 2f
+                    )
+                }
+                listOf("ش", "ق", "ج", "غ").forEachIndexed { i, letter ->
+                    rotate(i * 90f) {
+                        drawContext.canvas.nativeCanvas.drawText(letter, center.x, top + r * 0.28f, paint)
+                    }
+                }
+                rotate(qibla) {
+                    drawLine(ring, center, Offset(center.x, top + r * 0.4f), 6.dp.toPx())
+                    val arrow = Path().apply {
+                        moveTo(center.x, top + r * 0.3f)
+                        lineTo(center.x - r * 0.07f, top + r * 0.44f)
+                        lineTo(center.x + r * 0.07f, top + r * 0.44f)
+                        close()
+                    }
+                    drawPath(arrow, ring)
+                    // الكعبة
+                    val box = r * 0.17f
+                    val corner = Offset(center.x - box / 2, top + r * 0.09f)
+                    drawRect(Color.Black, corner, Size(box, box))
+                    drawRect(ring, Offset(corner.x, corner.y + box * 0.25f), Size(box, box * 0.14f))
+                    drawRect(ring, corner, Size(box, box), style = Stroke(2f))
+                }
+            }
+            drawCircle(ivory, 7.dp.toPx())
+            // مؤشر أعلى الجوال
+            val pointer = Path().apply {
+                moveTo(center.x, top + 14.dp.toPx())
+                lineTo(center.x - 10.dp.toPx(), top - 6.dp.toPx())
+                lineTo(center.x + 10.dp.toPx(), top - 6.dp.toPx())
+                close()
+            }
+            drawPath(pointer, gold)
+        }
+
+        if (disturbed || weak) {
             Text(
-                text = title,
-                style = MaterialTheme.typography.labelSmall,
-                color = yaqeenColors.secondaryText,
-                textAlign = TextAlign.Center
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center
+                if (disturbed) "تشويش مغناطيسي! ابتعد عن المعادن وانزع الغطاء المغناطيسي"
+                else "البوصلة تحتاج معايرة: حرّك الجوال على شكل 8",
+                color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center
             )
         }
-    }
-}
 
-@Composable
-private fun WarningBanner(message: String) {
-    val yaqeenColors = LocalYaqeenColors.current
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = yaqeenColors.goldContainer,
-        border = BorderStroke(1.dp, yaqeenColors.gold.copy(alpha = 0.55f)),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.WarningAmber,
-                contentDescription = null,
-                tint = yaqeenColors.gold,
-                modifier = Modifier.size(20.dp)
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+        YaqeenSectionCard(modifier = Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth().yaqeenOrnament(gold.copy(alpha = 0.1f)).padding(16.dp)) {
+                listOf(
+                    "زاوية القبلة" to String.format(Locale.US, "%.1f°", qibla),
+                    "المسافة" to "${distance.roundToInt()} كم",
+                    "اتجاهك" to "${((heading % 360 + 360) % 360).roundToInt()}°"
+                ).forEach { (title, value) ->
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(value, color = gold, style = MaterialTheme.typography.titleLarge)
+                        Text(title, style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            }
         }
+        Text("الموقع: ${selectedCity.nameAr}", style = MaterialTheme.typography.bodySmall)
+        Text(status, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+        Button({
+            if (!granted()) {
+                context.startActivity(
+                    Intent(
+                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        android.net.Uri.parse("package:${context.packageName}")
+                    )
+                )
+            } else if (!manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+                context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+            } else {
+                best = null
+                request++
+            }
+        }, Modifier.fillMaxWidth()) { Text("حدّد موقعي الآن") }
+        OutlinedButton({ pickCity = true }, Modifier.fillMaxWidth()) { Text("أو اختر مدينة") }
     }
+
+    if (pickCity) AlertDialog(
+        onDismissRequest = { pickCity = false },
+        confirmButton = { TextButton({ pickCity = false }) { Text("إغلاق") } },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                DefaultIslamicContent.cities.forEach { city ->
+                    Text(
+                        city.nameAr,
+                        Modifier.fillMaxWidth().clickable {
+                            request = 0
+                            status = ""
+                            onSelectCity(city)
+                            pickCity = false
+                        }.padding(12.dp)
+                    )
+                }
+            }
+        }
+    )
 }
