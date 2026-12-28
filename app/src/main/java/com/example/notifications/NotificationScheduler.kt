@@ -30,7 +30,7 @@ object NotificationScheduler {
 
     private const val TAG = "YaqeenNotifications"
 
-    const val CHANNEL_PERSISTENT = "yaqeen_persistent_prayer"
+    const val CHANNEL_PERSISTENT = "yaqeen_persistent_v2"
     const val CHANNEL_PRE_PRAYER = "yaqeen_pre_prayer_voice"
     const val CHANNEL_ADHAN = "yaqeen_adhan"
     const val CHANNEL_SALAWAT = "yaqeen_salawat"
@@ -63,16 +63,19 @@ object NotificationScheduler {
             Context.NOTIFICATION_SERVICE
         ) as NotificationManager
 
+        manager.deleteNotificationChannel("yaqeen_persistent_prayer")
+
         val channels = listOf(
             NotificationChannel(
                 CHANNEL_PERSISTENT,
                 "Persistent Prayer Status",
-                NotificationManager.IMPORTANCE_LOW
+                NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
                 description = "Displays the next prayer and remaining time"
                 setShowBadge(false)
                 enableLights(false)
                 enableVibration(false)
+                setSound(null, null)
             },
             NotificationChannel(
                 CHANNEL_PRE_PRAYER,
@@ -384,7 +387,7 @@ object NotificationScheduler {
                 .setCustomContentView(views(R.layout.notification_prayer_small))
                 .setCustomBigContentView(big)
                 .setContentIntent(tapIntent)
-                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .setCategory(NotificationCompat.CATEGORY_STATUS)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
