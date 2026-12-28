@@ -110,8 +110,27 @@ import kotlinx.coroutines.delay
 private val YaqeenGold = Color(0xFFB49A78)
 
 class MainActivity : ComponentActivity() {
+    // يُطلب مرة واحدة حتى لا يوقف الجوال الإشعار الدائم
+    private fun askBatteryExemption() {
+        val prefs = getSharedPreferences("yaqeen_alarm_state", MODE_PRIVATE)
+        val power = getSystemService(POWER_SERVICE) as android.os.PowerManager
+        if (prefs.getBoolean("asked_battery", false) ||
+            power.isIgnoringBatteryOptimizations(packageName)
+        ) return
+        prefs.edit().putBoolean("asked_battery", true).apply()
+        runCatching {
+            startActivity(
+                android.content.Intent(
+                    android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    android.net.Uri.parse("package:$packageName")
+                )
+            )
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        askBatteryExemption()
         // إذن الإشعارات عند أول تشغيل
         if (android.os.Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=

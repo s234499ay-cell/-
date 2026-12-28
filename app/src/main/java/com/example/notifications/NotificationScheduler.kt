@@ -392,6 +392,16 @@ object NotificationScheduler {
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setShowWhen(false)
+                // أندرويد 14 يسمح بسحب الإشعار، فنعيده مباشرة
+                .setDeleteIntent(
+                    PendingIntent.getBroadcast(
+                        context,
+                        7005,
+                        Intent(context, PrayerScheduleRefreshReceiver::class.java)
+                            .setAction(PrayerScheduleRefreshReceiver.ACTION_DAILY_REFRESH),
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+                )
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .build()
 
@@ -409,6 +419,7 @@ object NotificationScheduler {
             )
 
             manager.notify(PERSISTENT_NOTIF_ID, notification)
+            PersistentPrayerService.show(context, PERSISTENT_NOTIF_ID, notification)
 
             Log.d(TAG, "Persistent notification posted successfully")
 
@@ -435,6 +446,7 @@ object NotificationScheduler {
     }
 
     fun cancelPersistentNotification(context: Context) {
+        PersistentPrayerService.stop(context)
         NotificationManagerCompat.from(context)
             .cancel(PERSISTENT_NOTIF_ID)
 
