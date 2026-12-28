@@ -90,6 +90,7 @@ fun QuranScreen(onExit: () -> Unit) {
                 var bars by remember { mutableStateOf(false) }
                 var sheet by remember { mutableStateOf("") }
                 var jump by remember { mutableIntStateOf(0) }
+                var selected by remember { mutableIntStateOf(0) }
                 val open: (Int) -> Unit = { page = it; jump++; showIndex = false; bars = false; sheet = "" }
 
                 Box(Modifier.fillMaxSize()) {
@@ -104,7 +105,9 @@ fun QuranScreen(onExit: () -> Unit) {
                                 bookmarks = if (it in bookmarks) bookmarks - it else bookmarks + it
                                 prefs.edit().putStringSet("bookmarks", bookmarks.map(Int::toString).toSet()).apply()
                             },
-                            onTap = { bars = !bars }
+                            onTap = { bars = !bars },
+                            selected = selected,
+                            onAyah = { selected = it }
                         )
                     }
                     if (bars) {
@@ -133,6 +136,22 @@ fun QuranScreen(onExit: () -> Unit) {
                         Surface(Modifier.fillMaxHeight().fillMaxWidth(0.75f)) {
                             Index(data, page, bookmarks, open)
                         }
+                    }
+                    if (selected > 0) {
+                        val s = selected / 1000
+                        val a = selected % 1000
+                        AyahSheet(
+                            key = selected,
+                            title = "${data.meta.surahs[s - 1].name}: ${digits(a)}",
+                            text = data.surahs[s - 1].ayahs.getOrNull(a - 1)?.text.orEmpty(),
+                            bookmarked = page in bookmarks,
+                            onBookmark = {
+                                bookmarks = if (page in bookmarks) bookmarks - page else bookmarks + page
+                                prefs.edit().putStringSet("bookmarks", bookmarks.map(Int::toString).toSet()).apply()
+                            },
+                            onTafsir = { selected = 0; sheet = "tafsir" },
+                            close = { selected = 0 }
+                        )
                     }
                     when (sheet) {
                         "search" -> SearchSheet(data.surahs.flatMap { s ->
@@ -255,7 +274,9 @@ private fun Reader(
     bookmarks: Set<Int>,
     onPage: (Int) -> Unit,
     onBookmark: (Int) -> Unit,
-    onTap: () -> Unit
+    onTap: () -> Unit,
+    selected: Int,
+    onAyah: (Int) -> Unit
 ) {
     val context = LocalContext.current
     val font = remember {
@@ -297,7 +318,25 @@ private fun Reader(
                     color = accent, fontWeight = FontWeight.Bold, maxLines = 1
                 )
             }
-            PageLines(data.pages[index].lines, font, ink, accent, Modifier.weight(1f).fillMaxWidth())
+            // مفتاح كل كلمة = رقم السورة × 1000 + رقم الآية
+            val keys = remember(number) {
+                val start = data.meta.surahs[first.surahNumber - 1].startAyah
+                wordKeys(data.pages[index].lines, first.surahNumber, data.meta.ayahs.indexOf(first) - start + 1)
+            }
+            // الأقسام الموضوعية حسب الركوعات
+            val starts = remember { data.meta.rukus.map { it.surahNumber * 1000 + it.ayahNumber }.sorted() }
+            val shade: (Int) -> Color = { k ->
+                val i = starts.binarySearch(k).let { if (it < 0) -it - 2 else it }
+                when {
+                    k == selected -> accent.copy(alpha = 0.38f)
+                    i % 2 != 0 -> accent.copy(alpha = 0.14f)
+                    else -> Color.Transparent
+                }
+            }
+            PageLines(
+                data.pages[index].lines, keys, shade, onTap, onAyah,
+                font, ink, accent, Modifier.weight(1f).fillMaxWidth()
+            )
             val hizb = if (quarter < 0) "" else
                 "  |  " + listOf("", "¼ ", "½ ", "¾ ")[quarter % 4] + "الحزب ${digits(quarter / 4 + 1)}"
             Text(
@@ -314,8 +353,15 @@ private fun Reader(
 }
 
 // كل سطر يمتد من الحافة إلى الحافة كما في المصحف المطبوع
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun PageLines(lines: List<String>, font: FontFamily, ink: Color, accent: Color, modifier: Modifier) {
+private fun PageLines(
+    lines: List<String>,
+    keys: List<List<Int>>,
+    shade: (Int) -> Color,
+    onTap: () -> Unit,
+    onAyah: (Int) -> Unit,
+    font: FontFamily, ink: Color, accent: Color, modifier: Modifier) {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
 
@@ -347,21 +393,59 @@ private fun PageLines(lines: List<String>, font: FontFamily, ink: Color, accent:
                     val wordStyle = style.copy(textGeometricTransform = TextGeometricTransform(scaleX = stretch))
                     Row(
                         rowModifier,
-                        horizontalArrangement = if (fill) Arrangement.SpaceBetween else Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                        horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        line.split(' ').filter { it.isNotEmpty() }.forEach { word ->
-                            val mark = word.indexOf('\u06dd')
-                            val text = if (mark < 0) word else word.substring(0, mark).trim()
-                            if (text.isNotEmpty()) {
-                                Text(text, style = wordStyle, maxLines = 1, softWrap = false)
+                        line.split(' ').filter { it.isNotEmpty() }.forEachIndexed { w, word ->
+                            val key = keys[i].getOrElse(w) { 0 }
+                            val color = shade(key)
+                            if (w > 0) {
+                                Box(
+                                    (if (fill) Modifier.weight(1f) else Modifier.width(6.dp))
+                                        .fillMaxHeight().background(color)
+                                )
                             }
-                            if (mark >= 0) {
-                                AyahMark(word.substring(mark + 1).trim(), accent, ink, with(density) { (px * 1.15f).toDp() })
+                            val mark = word.indexOf('\u06dd')
+                            Row(
+                                Modifier.fillMaxHeight().background(color).combinedClickable(
+                                    onClick = onTap,
+                                    onLongClick = { onAyah(key) }
+                                ),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                val text = if (mark < 0) word else word.substring(0, mark).trim()
+                                if (text.isNotEmpty()) {
+                                    Text(text, style = wordStyle, maxLines = 1, softWrap = false)
+                                }
+                                if (mark >= 0) {
+                                    AyahMark(word.substring(mark + 1).trim(), accent, ink, with(density) { (px * 1.15f).toDp() })
+                                }
                             }
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+private fun wordKeys(lines: List<String>, firstSurah: Int, firstAyah: Int): List<List<Int>> {
+    var surah = firstSurah
+    var ayah = firstAyah
+    var seen = false
+    return lines.map { raw ->
+        val line = raw.trim()
+        val basmala = !line.contains('\u06dd') && line.endsWith("ٱلرَّحِيمِ") && line.split(' ').size <= 4
+        if (line.startsWith("سُورَةُ ")) {
+            if (seen) { surah++; ayah = 1 }
+            emptyList()
+        } else if (basmala) {
+            emptyList()
+        } else {
+            line.split(' ').filter { it.isNotEmpty() }.map { word ->
+                val key = surah * 1000 + ayah
+                if (word.contains('\u06dd')) { ayah++; seen = true }
+                key
             }
         }
     }

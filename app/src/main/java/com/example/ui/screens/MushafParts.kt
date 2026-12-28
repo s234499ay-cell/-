@@ -1,5 +1,10 @@
 package com.example.ui.screens
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import androidx.compose.ui.platform.LocalContext
 import android.icu.text.SimpleDateFormat
 import android.icu.util.ULocale
 import androidx.compose.foundation.Canvas
@@ -156,5 +161,61 @@ fun TafsirSheet(close: () -> Unit) {
             Spacer(Modifier.height(12.dp))
             Text("سيُضاف قريبًا")
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AyahSheet(
+    key: Int, title: String, text: String, bookmarked: Boolean,
+    onBookmark: () -> Unit, onTafsir: () -> Unit, close: () -> Unit
+) {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("yaqeen_mushaf", Context.MODE_PRIVATE) }
+    var starred by remember { mutableStateOf(prefs.getBoolean("star_$key", false)) }
+    var note by remember { mutableStateOf(prefs.getString("note_$key", "").orEmpty()) }
+    var writing by remember { mutableStateOf(false) }
+    val shared = "﴿$text﴾ [$title]"
+
+    ModalBottomSheet(onDismissRequest = close) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                IconButton({ starred = !starred; prefs.edit().putBoolean("star_$key", starred).apply() }) {
+                    Icon(if (starred) Icons.Rounded.Star else Icons.Rounded.StarBorder, "تمييز بنجمة")
+                }
+                IconButton({
+                    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, shared)
+                    context.startActivity(Intent.createChooser(send, "مشاركة الآية"))
+                }) { Icon(Icons.Rounded.Share, "مشاركة") }
+            }
+            SheetRow(Icons.Rounded.Bookmark, if (bookmarked) "إزالة الفاصل" else "ضع فاصلًا هنا", onBookmark)
+            SheetRow(Icons.Rounded.ContentCopy, "نسخ الآية") {
+                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText(title, shared))
+                close()
+            }
+            SheetRow(Icons.Rounded.PlayArrow, "التلاوة (قريبًا)") {}
+            SheetRow(Icons.Rounded.MenuBook, "التفسير ومعاني الكلمات", onTafsir)
+            SheetRow(Icons.Rounded.Edit, "الملاحظات") { writing = !writing }
+            if (writing) {
+                OutlinedTextField(
+                    note, { note = it; prefs.edit().putString("note_$key", it).apply() },
+                    Modifier.fillMaxWidth(), label = { Text("ملاحظتك على الآية") }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SheetRow(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.width(14.dp))
+        Text(label)
     }
 }
