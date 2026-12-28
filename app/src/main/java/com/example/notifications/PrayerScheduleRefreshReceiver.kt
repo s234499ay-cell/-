@@ -31,7 +31,7 @@ class PrayerScheduleRefreshReceiver : BroadcastReceiver() {
 
         // فحص الإشعار الدائم كل دقيقتين.
         private const val PERSISTENT_CHECK_INTERVAL =
-            2 * 60 * 1000L
+            15 * 60 * 1000L
     }
 
     override fun onReceive(context: Context, intent: Intent?) {

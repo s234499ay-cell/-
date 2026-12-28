@@ -22,6 +22,9 @@ import com.example.model.NotificationPreferences
 import com.example.util.DailyPrayerSchedule
 import com.example.util.IslamicCalendarAndPrayerCalculator
 import java.util.Calendar
+import android.graphics.BitmapFactory
+import android.os.SystemClock
+import android.widget.RemoteViews
 
 object NotificationScheduler {
 
@@ -36,6 +39,8 @@ object NotificationScheduler {
 
     private const val PERSISTENT_NOTIF_ID = 1001
     private const val PERSISTENT_REFRESH_REQUEST_CODE = 7003
+
+    private var zoneShift = 0L
 
     private const val GREEN = 0xFF263044.toInt()
     private const val GOLD = 0xFFB49A78.toInt()
@@ -146,6 +151,11 @@ object NotificationScheduler {
 
         val next = schedule.nextPrayer
         val nextCal = nextPrayerCalendar(next.hour, next.minute)
+        val day = 86_400_000L
+        val raw = System.currentTimeMillis() + schedule.remainingMillis - nextCal.timeInMillis
+        val wrapped = Math.floorMod(raw + day / 2, day) - day / 2
+        zoneShift = Math.round(wrapped / 900_000.0) * 900_000L
+        nextCal.timeInMillis += zoneShift
 
         if (prefs.prePrayerVoiceEnabled) {
             val (trigger, label) =
@@ -280,9 +290,11 @@ object NotificationScheduler {
                     set(Calendar.SECOND, 0)
                     set(Calendar.MILLISECOND, 0)
                     add(Calendar.MINUTE, offsetMinutes)
-                    if (timeInMillis <= now) add(Calendar.DAY_OF_YEAR, 1)
                 }
-                time.timeInMillis to slot.label
+                var at = time.timeInMillis + zoneShift
+                while (at <= now) at += 86_400_000L
+                while (at > now + 86_400_000L) at -= 86_400_000L
+                at to slot.label
             }
             .minBy { it.first }
     }
@@ -342,46 +354,56 @@ object NotificationScheduler {
                 context,
                 0,
                 Intent(context, MainActivity::class.java),
-                PendingIntent.FLAG_UPDATE_CURRENT or
-                    PendingIntent.FLAG_IMMUTABLE
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
-            val countdownText = formatRemaining(remainingMillis)
+            val arabic = lang == AppLanguage.AR
+            val title = (if (arabic) "الصلاة التالية: " else "Next prayer: ") + prayerName
+            val adhan = when {
+                schedule.nextPrayer.id == "sunrise" -> if (arabic) "الوقت: " else "Time: "
+                else -> if (arabic) "الأذان: " else "Adhan: "
+            } + prayerTime
+            // العداد يحدّثه النظام نفسه كل ثانية
+            val base = SystemClock.elapsedRealtime() + remainingMillis
 
-            val notification = NotificationCompat.Builder(
-                context,
-                CHANNEL_PERSISTENT
-            )
-                .setSmallIcon(R.drawable.ic_tasbih)
+            fun views(layout: Int) = RemoteViews(context.packageName, layout).apply {
+                setTextViewText(R.id.n_prayer, title)
+                setTextViewText(R.id.n_adhan, adhan)
+                setChronometer(R.id.n_timer, base, null, true)
+                setChronometerCountDown(R.id.n_timer, true)
+            }
+            val big = views(R.layout.notification_prayer_persistent).apply {
+                setTextViewText(R.id.n_day, day)
+                setTextViewText(R.id.n_date, "$hijri  •  $greg")
+            }
+
+            val notification = NotificationCompat.Builder(context, CHANNEL_PERSISTENT)
+                .setSmallIcon(R.drawable.ic_stat_yaqeen)
                 .setColor(GREEN)
-                .setColorized(true)
-                .setContentTitle("يقين  •  مواقيت الصلاة")
-                .setContentText(
-                    "الصلاة القادمة: $prayerName  •  $prayerTime"
-                )
-                .setStyle(
-                    NotificationCompat.BigTextStyle()
-                        .setBigContentTitle("يقين  •  مواقيت الصلاة")
-                        .bigText(
-                            "الصلاة القادمة\n" +
-                                "$prayerName — $prayerTime\n\n" +
-                                "الوقت المتبقي\n" +
-                                "$countdownText\n\n" +
-                                "$day\n" +
-                                "$hijri\n" +
-                                "$greg"
-                        )
-                )
-                .setSubText("الوقت المتبقي: $countdownText")
+                .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+                .setCustomContentView(views(R.layout.notification_prayer_small))
+                .setCustomBigContentView(big)
                 .setContentIntent(tapIntent)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setCategory(NotificationCompat.CATEGORY_STATUS)
                 .setOngoing(true)
-                .setAutoCancel(false)
                 .setOnlyAlertOnce(true)
                 .setShowWhen(false)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .build()
+
+            // تحديث دقيق عند دخول الوقت للانتقال إلى الصلاة التالية
+            setAlarm(
+                context,
+                System.currentTimeMillis() + remainingMillis + 3_000L,
+                PendingIntent.getBroadcast(
+                    context,
+                    7004,
+                    Intent(context, PrayerScheduleRefreshReceiver::class.java)
+                        .setAction(PrayerScheduleRefreshReceiver.ACTION_DAILY_REFRESH),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            )
 
             manager.notify(PERSISTENT_NOTIF_ID, notification)
 
@@ -439,7 +461,9 @@ object NotificationScheduler {
             context,
             channelId
         )
-            .setSmallIcon(R.drawable.ic_tasbih)
+            .setSmallIcon(R.drawable.ic_stat_yaqeen)
+            .setColor(GREEN)
+            .setLargeIcon(BitmapFactory.decodeResource(context.resources, R.mipmap.ic_launcher_round))
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(
@@ -530,11 +554,16 @@ object NotificationScheduler {
             System.currentTimeMillis() + 5_000L
         )
 
-        alarmManager.setAndAllowWhileIdle(
-            AlarmManager.RTC_WAKEUP,
-            safeTime,
-            pendingIntent
-        )
+        setAlarm(context, safeTime, pendingIntent)
+    }
+
+    fun setAlarm(context: Context, at: Long, intent: PendingIntent) {
+        val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        if (Build.VERSION.SDK_INT < 31 || manager.canScheduleExactAlarms()) {
+            manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
+        } else {
+            manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
+        }
     }
 
     private fun cancelAlarm(

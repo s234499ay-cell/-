@@ -1,137 +1,15 @@
-<?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:padding="16dp"
-    android:background="#263044">
-
-    <!-- رأس الإشعار -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical">
-
-        <ImageView
-            android:layout_width="42dp"
-            android:layout_height="42dp"
-            android:src="@drawable/ic_tasbih"
-            android:contentDescription="يقين" />
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical"
-            android:layout_marginStart="10dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="يقين"
-                android:textColor="#FFFFFF"
-                android:textSize="18sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="مواقيت الصلاة"
-                android:textColor="#DDD2C0"
-                android:textSize="12sp" />
-
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/notificationDay"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textColor="#B49A78"
-            android:textSize="12sp" />
-
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+    android:layoutDirection="rtl" android:background="@drawable/bg_notif_yaqeen"
+    android:paddingHorizontal="12dp" android:paddingVertical="10dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+        <ImageView android:layout_width="48dp" android:layout_height="48dp" android:src="@drawable/ic_yaqeen_emblem" android:contentDescription="@null"/>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingHorizontal="10dp"><TextView android:id="@+id/n_prayer" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#F4F0E9" android:textSize="16sp" android:maxLines="1" android:textStyle="bold"/><TextView android:id="@+id/n_adhan" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#DDD2C0" android:textSize="13sp" android:maxLines="1" /></LinearLayout>
+        <Chronometer android:id="@+id/n_timer" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#F4F0E9" android:textSize="24sp" android:textStyle="bold" android:fontFeatureSettings="tnum" android:textDirection="ltr"/>
     </LinearLayout>
-
-    <!-- فاصل -->
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:layout_marginTop="13dp"
-        android:layout_marginBottom="13dp"
-        android:background="#46516B" />
-
-    <!-- الصلاة القادمة -->
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="الصلاة القادمة"
-        android:textColor="#DDD2C0"
-        android:textSize="12sp"
-        android:gravity="center" />
-
-    <TextView
-        android:id="@+id/notificationPrayerName"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="3dp"
-        android:text="المغرب"
-        android:textColor="#FFFFFF"
-        android:textSize="19sp"
-        android:textStyle="bold"
-        android:gravity="center" />
-
-    <TextView
-        android:id="@+id/notificationPrayerTime"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="3dp"
-        android:textColor="#B49A78"
-        android:textSize="23sp"
-        android:textStyle="bold"
-        android:gravity="center" />
-
-    <!-- العد التنازلي -->
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:layout_marginTop="13dp"
-        android:layout_marginBottom="12dp"
-        android:background="#46516B" />
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="الوقت المتبقي"
-        android:textColor="#DDD2C0"
-        android:textSize="12sp"
-        android:gravity="center" />
-
-    <Chronometer
-        android:id="@+id/notificationCountdown"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:gravity="center"
-        android:textColor="#FFFFFF"
-        android:textSize="27sp"
-        android:textStyle="bold"
-        android:countDown="true"
-        android:format="%s" />
-
-    <!-- التاريخ -->
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:layout_marginTop="12dp"
-        android:layout_marginBottom="10dp"
-        android:background="#46516B" />
-
-    <TextView
-        android:id="@+id/notificationDates"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textColor="#DDD2C0"
-        android:textSize="11sp"
-        android:gravity="center" />
-
+    <ImageView android:contentDescription="@null" android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginVertical="8dp" android:background="#66B49A78"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+        <TextView android:id="@+id/n_day" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#B49A78" android:textSize="13sp" android:maxLines="1" android:textStyle="bold"/>
+        <TextView android:id="@+id/n_date" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#DDD2C0" android:textSize="13sp" android:maxLines="1" android:paddingHorizontal="10dp"/>
+    </LinearLayout>
 </LinearLayout>
