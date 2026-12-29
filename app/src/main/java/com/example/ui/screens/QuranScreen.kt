@@ -421,7 +421,7 @@ private fun PageLines(
             lines.forEachIndexed { i, raw ->
                 val line = raw.trim()
                 val title = line.startsWith("سُورَةُ ")
-                val basmala = !line.contains('\u06dd') && line.endsWith("ٱلرَّحِيمِ") && line.split(' ').size <= 4
+                val basmala = isBasmala(line)
                 val rowModifier = Modifier.fillMaxWidth().height(with(density) { slot.toDp() })
                 if (title) {
                     SurahFrame(rowModifier, accent) {
@@ -484,7 +484,7 @@ private fun wordKeys(lines: List<String>, firstSurah: Int, firstAyah: Int): List
     var seen = false
     return lines.map { raw ->
         val line = raw.trim()
-        val basmala = !line.contains('\u06dd') && line.endsWith("ٱلرَّحِيمِ") && line.split(' ').size <= 4
+        val basmala = isBasmala(line)
         if (line.startsWith("سُورَةُ ")) {
             if (seen) { surah++; ayah = 1 }
             emptyList()
@@ -499,3 +499,8 @@ private fun wordKeys(lines: List<String>, firstSurah: Int, firstAyah: Int): List
         }
     }
 }
+
+// ترتيب الحركات في الملف يختلف، فنقارن بعد حذفها
+private fun isBasmala(line: String): Boolean =
+    !line.contains('\u06dd') && line.split(' ').size <= 4 &&
+        line.replace(Regex("\\p{Mn}"), "").startsWith("بسم")
