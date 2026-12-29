@@ -327,20 +327,14 @@ private fun Reader(
                     color = accent, fontWeight = FontWeight.Bold, maxLines = 1
                 )
             }
-            // مفتاح كل كلمة = رقم السورة × 1000 + رقم الآية
             val keys = remember(number) {
-                val start = data.meta.surahs[first.surahNumber - 1].startAyah
-                wordKeys(data.pages[index].lines, first.surahNumber, data.meta.ayahs.indexOf(first) - start + 1)
+                onThisPage.map { it.surahNumber * 1000 + data.meta.ayahs.indexOf(it) -
+                    data.meta.surahs[it.surahNumber - 1].startAyah + 1 }
             }
-            val shade: (Int) -> Color = { k ->
-                if (k == selected) accent.copy(alpha = 0.3f) else Color.Transparent
-            }
-            PageLines(
-                data.pages[index].lines, keys, shade, onTap, onAyah,
-                font, ink, accent,
-                if (continuous) Modifier.fillMaxWidth().height(46.dp * data.pages[index].lines.size)
-                else Modifier.weight(1f).fillMaxWidth(),
-                minLines = if (continuous) 1 else 15
+            MushafPageImage(
+                number, keys, selected, ink, accent, onTap, onAyah,
+                if (continuous) Modifier.fillMaxWidth().aspectRatio(0.625f)
+                else Modifier.weight(1f).fillMaxWidth()
             )
             val hizb = if (quarter < 0) "" else
                 "  |  " + listOf("", "¼ ", "½ ", "¾ ")[quarter % 4] + "الحزب ${digits(quarter / 4 + 1)}"
