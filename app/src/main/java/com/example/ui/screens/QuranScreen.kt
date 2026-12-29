@@ -332,15 +332,8 @@ private fun Reader(
                 val start = data.meta.surahs[first.surahNumber - 1].startAyah
                 wordKeys(data.pages[index].lines, first.surahNumber, data.meta.ayahs.indexOf(first) - start + 1)
             }
-            // الأقسام الموضوعية حسب الركوعات
-            val starts = remember { data.meta.rukus.map { it.surahNumber * 1000 + it.ayahNumber }.sorted() }
             val shade: (Int) -> Color = { k ->
-                val i = starts.binarySearch(k).let { if (it < 0) -it - 2 else it }
-                when {
-                    k == selected -> accent.copy(alpha = 0.38f)
-                    i % 2 != 0 -> accent.copy(alpha = 0.14f)
-                    else -> Color.Transparent
-                }
+                if (k == selected) accent.copy(alpha = 0.3f) else Color.Transparent
             }
             PageLines(
                 data.pages[index].lines, keys, shade, onTap, onAyah,
@@ -435,25 +428,30 @@ private fun PageLines(
                         Text(line, style = style.copy(fontSize = size * 0.85f), maxLines = 1)
                     }
                 } else {
-                    val fill = !basmala && lines.size >= 10 && widths[i] / widths.max() > 0.5f
-                    // توسيع الحروف قليلًا بدل ترك فراغات كبيرة
-                    val stretch = if (fill) (width * 0.97f / (widths[i] * px / base)).coerceIn(1f, 1.25f) else 1f
-                    val wordStyle = style.copy(textGeometricTransform = TextGeometricTransform(scaleX = stretch))
+                    // آخر سطر قصير من السورة يبقى في الوسط كما هو
+                    val next = lines.getOrNull(i + 1)?.trim()
+                    val ending = next == null || next.startsWith("سُورَةُ ")
+                    val short = widths[i] / widths.max() < 0.75f
+                    val fill = !basmala && lines.size >= 10 && !(ending && short)
+                    val room = width * 0.95f
+                    val linePx = if (fill) minOf(base * room / widths[i], slot / 1.3f) else px
+                    val stretch = if (fill) (room / (widths[i] * linePx / base)).coerceIn(1f, 1.35f) else 1f
+                    val wordStyle = style.copy(
+                        fontSize = with(density) { linePx.toSp() },
+                        textGeometricTransform = TextGeometricTransform(scaleX = stretch)
+                    )
+                    val gap = with(density) { (linePx * 0.22f).toDp() }
                     Row(
                         rowModifier,
-                        horizontalArrangement = Arrangement.Center,
+                        horizontalArrangement = if (fill) Arrangement.SpaceBetween else Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        if (!fill) {
-                            Box(Modifier.weight(1f).fillMaxHeight().background(shade(keys[i].firstOrNull() ?: 0)))
-                        }
                         line.split(' ').filter { it.isNotEmpty() }.forEachIndexed { w, word ->
                             val key = keys[i].getOrElse(w) { 0 }
                             val color = shade(key)
                             if (w > 0) {
                                 Box(
-                                    (if (fill) Modifier.weight(1f) else Modifier.width(6.dp))
-                                        .fillMaxHeight().background(color)
+                                    Modifier.width(gap).fillMaxHeight().background(color)
                                 )
                             }
                             val mark = word.indexOf('\u06dd')
@@ -469,12 +467,9 @@ private fun PageLines(
                                     Text(text, style = wordStyle, maxLines = 1, softWrap = false)
                                 }
                                 if (mark >= 0) {
-                                    AyahMark(word.substring(mark + 1).trim(), accent, ink, with(density) { (px * 1.15f).toDp() })
+                                    AyahMark(word.substring(mark + 1).trim(), accent, ink, with(density) { (linePx * 1.1f).toDp() })
                                 }
                             }
-                        }
-                        if (!fill) {
-                            Box(Modifier.weight(1f).fillMaxHeight().background(shade(keys[i].lastOrNull() ?: 0)))
                         }
                     }
                 }
