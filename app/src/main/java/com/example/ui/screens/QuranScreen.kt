@@ -329,21 +329,11 @@ private fun Reader(
                     val surah = data.meta.surahs.last { it.startAyah <= g }
                     surah.number * 1000 + g - surah.startAyah + 1
                 },
-                selected, ink, accent, onTap, onAyah,
+                selected, ink, accent, paper, onTap, onAyah,
                 if (continuous) Modifier.fillMaxWidth().aspectRatio(0.625f)
                 else Modifier.weight(1f).fillMaxWidth()
             )
-            val hizb = if (quarter < 0) "" else
-                "  |  " + listOf("", "¼ ", "½ ", "¾ ")[quarter % 4] + "الحزب ${digits(quarter / 4 + 1)}"
- Text(
-                digits(number) + hizb + "  |  صفحة " + if (number % 2 == 1) "يمنى" else "يسرى",
-                color = accent,
-                style = MaterialTheme.typography.labelMedium,
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .border(1.dp, accent, RoundedCornerShape(50))
-                    .padding(horizontal = 18.dp, vertical = 3.dp)
-            )
+
         }
     }
 

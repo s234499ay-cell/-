@@ -29,6 +29,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import java.util.Locale
+import com.example.R
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.res.imageResource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -42,6 +45,7 @@ fun MushafPageImage(
     selected: Int,
     ink: Color,
     accent: Color,
+    paper: Color,
     onTap: () -> Unit,
     onAyah: (Int) -> Unit,
     modifier: Modifier
@@ -80,9 +84,14 @@ fun MushafPageImage(
         val scale = minOf(width / image.width, height / image.height)
         val w = image.width * scale
         val h = image.height * scale
-        val gap = ((height - h) / (lines - 1).coerceAtLeast(1)).coerceIn(0f, h / lines * 0.7f)
+        // الفاتحة وأول البقرة تبقى متماسكة في وسط الشاشة
+        val gap = if (page <= 2) 0f
+        else ((height - h) / (lines - 1).coerceAtLeast(1)).coerceIn(0f, h / lines * 0.7f)
         return Place((width - w) / 2, w, h, (height - h - gap * (lines - 1)) / 2, gap)
     }
+
+    val banner = ImageBitmap.imageResource(R.drawable.mushaf_banner)
+    val rosette = ImageBitmap.imageResource(R.drawable.mushaf_rosette)
 
     Canvas(
         modifier.pointerInput(page, bitmap) {
@@ -129,41 +138,37 @@ fun MushafPageImage(
                 colorFilter = ColorFilter.tint(ink)
             )
         }
-        val gold = Color(0xFFB49A78)
-        val thin = Stroke(1.2.dp.toPx())
-        // زخرفة علامات الآيات
+        // زخرفة علامات الآيات (الرقم يظهر من وسطها)
+        val mark = (at.width * 0.068f).roundToInt()
         marks.forEach { (x, y) ->
-            val c = Offset(at.left + x * at.width, at.y(y))
-            val r = at.width * 0.024f
-            drawCircle(gold.copy(alpha = 0.18f), r, c)
-            drawCircle(gold, r, c, style = thin)
-            listOf(0f to -1f, 0f to 1f, -1f to 0f, 1f to 0f).forEach { (dx, dy) ->
-                drawCircle(gold, r * 0.16f, Offset(c.x + dx * r * 1.15f, c.y + dy * r * 1.15f))
-            }
+            drawImage(
+                rosette,
+                dstOffset = IntOffset(
+                    (at.left + x * at.width - mark / 2f).roundToInt(),
+                    (at.y(y) - mark / 2f).roundToInt()
+                ),
+                dstSize = IntSize(mark, mark)
+            )
         }
-        // إطار اسم السورة
+        // إطار اسم السورة، ثم الاسم نفسه فوقه
         heads.forEach { (a, b) ->
             val top = at.y(a)
             val height = (b - a) * at.height
-            val corner = CornerRadius(height / 4)
-            drawRoundRect(gold.copy(alpha = 0.12f), Offset(at.left, top), Size(at.width, height), corner)
-            drawRoundRect(gold, Offset(at.left, top), Size(at.width, height), corner, style = thin)
-            drawRoundRect(
-                gold, Offset(at.left + at.width * 0.26f, top + height * 0.1f),
-                Size(at.width * 0.48f, height * 0.8f), CornerRadius(height / 2), style = thin
+            drawRect(paper, Offset(at.left, top), Size(at.width, height))
+            drawImage(
+                banner,
+                dstOffset = IntOffset(at.left.roundToInt(), top.roundToInt()),
+                dstSize = IntSize(at.width.roundToInt(), height.roundToInt())
             )
-            listOf(0.07f, 0.17f, 0.83f, 0.93f).forEach { x ->
-                val c = Offset(at.left + at.width * x, top + height / 2)
-                val r = height * 0.16f
-                for (k in 0 until 8) {
-                    val angle = k * PI / 4
-                    drawCircle(
-                        gold, r * 0.45f,
-                        Offset(c.x + (cos(angle) * r).toFloat(), c.y + (sin(angle) * r).toFloat()), style = thin
-                    )
-                }
-                drawCircle(gold, r * 0.4f, c)
-            }
+            val inner = a + (b - a) * 0.1f
+            drawImage(
+                image,
+                srcOffset = IntOffset((image.width * 0.35f).roundToInt(), (image.height * inner).roundToInt()),
+                srcSize = IntSize((image.width * 0.3f).roundToInt(), (image.height * (b - a) * 0.8f).roundToInt()),
+                dstOffset = IntOffset((at.left + at.width * 0.35f).roundToInt(), at.y(inner).roundToInt()),
+                dstSize = IntSize((at.width * 0.3f).roundToInt(), (height * 0.8f).roundToInt()),
+                colorFilter = ColorFilter.tint(ink)
+            )
         }
     }
 }
