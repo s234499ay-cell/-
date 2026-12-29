@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.ui.platform.LocalView
 import kotlinx.coroutines.delay
@@ -124,14 +125,9 @@ fun QuranScreen(onExit: () -> Unit, qiyam: Boolean = false, startKey: Int = 0) {
                     if (bars) {
                         MushafTopBar(
                             Modifier.align(Alignment.TopCenter), onExit,
-                            { showIndex = true }, { sheet = "search" }, { sheet = "date" }
+                            { showIndex = true }, { sheet = "search" }, { sheet = "date" },
+                            { sheet = "tafsir" }
                         )
-                        // left = يسار الشاشة
-                        Surface(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), shadowElevation = 6.dp) {
-                            Box(Modifier.padding(8.dp)) {
-                                TextButton({ sheet = "tafsir" }, Modifier.align(Alignment.CenterEnd)) { Text("التفسير") }
-                            }
-                        }
                     }
                     // القائمة تنزلق من اليمين وتأخذ ثلاثة أرباع الشاشة
                     if (showIndex) Box(
@@ -315,7 +311,7 @@ private fun Reader(
                 .padding(horizontal = 8.dp, vertical = if (continuous) 0.dp else 6.dp)
         ) {
             if (!continuous) Row(
-                Modifier.fillMaxWidth().height(36.dp),
+                Modifier.fillMaxWidth().height(24.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -327,18 +323,19 @@ private fun Reader(
                     color = accent, fontWeight = FontWeight.Bold, maxLines = 1
                 )
             }
-            val keys = remember(number) {
-                onThisPage.map { it.surahNumber * 1000 + data.meta.ayahs.indexOf(it) -
-                    data.meta.surahs[it.surahNumber - 1].startAyah + 1 }
-            }
             MushafPageImage(
-                number, keys, selected, ink, accent, onTap, onAyah,
+                number,
+                { g ->
+                    val surah = data.meta.surahs.last { it.startAyah <= g }
+                    surah.number * 1000 + g - surah.startAyah + 1
+                },
+                selected, ink, accent, onTap, onAyah,
                 if (continuous) Modifier.fillMaxWidth().aspectRatio(0.625f)
                 else Modifier.weight(1f).fillMaxWidth()
             )
             val hizb = if (quarter < 0) "" else
                 "  |  " + listOf("", "¼ ", "½ ", "¾ ")[quarter % 4] + "الحزب ${digits(quarter / 4 + 1)}"
-            if (!continuous) Text(
+ Text(
                 digits(number) + hizb + "  |  صفحة " + if (number % 2 == 1) "يمنى" else "يسرى",
                 color = accent,
                 style = MaterialTheme.typography.labelMedium,
@@ -369,6 +366,7 @@ private fun Reader(
                 delay(40)
             }
         }
+        val jumper = rememberCoroutineScope()
         Column(Modifier.fillMaxSize().background(paper)) {
             LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list) {
                 items(data.pages.size) { pageView(it, Modifier.fillMaxWidth()) }
@@ -377,12 +375,17 @@ private fun Reader(
                 TextButton({ playing = !playing }) { Text(if (playing) "إيقاف" else "تمرير تلقائي", color = accent) }
                 Slider(speed, { speed = it }, Modifier.weight(1f), valueRange = 0.5f..5f)
             }
+            PageSlider(list.firstVisibleItemIndex + 1, accent) { jumper.launch { list.scrollToItem(it - 1) } }
         }
     } else {
         val pager = rememberPagerState(initialPage = start - 1) { data.pages.size }
         LaunchedEffect(pager.currentPage) { onPage(pager.currentPage + 1) }
-        HorizontalPager(state = pager, modifier = Modifier.fillMaxSize().background(paper)) {
-            pageView(it, Modifier.fillMaxSize())
+        val jumper = rememberCoroutineScope()
+        Column(Modifier.fillMaxSize().background(paper)) {
+            HorizontalPager(state = pager, modifier = Modifier.weight(1f).fillMaxWidth()) {
+                pageView(it, Modifier.fillMaxSize())
+            }
+            PageSlider(pager.currentPage + 1, accent) { jumper.launch { pager.scrollToPage(it - 1) } }
         }
     }
 }

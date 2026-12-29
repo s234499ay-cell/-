@@ -80,14 +80,15 @@ fun SurahFrame(modifier: Modifier, accent: Color, content: @Composable () -> Uni
 }
 
 @Composable
-fun MushafTopBar(modifier: Modifier, onExit: () -> Unit, onIndex: () -> Unit, onSearch: () -> Unit, onDate: () -> Unit) {
+fun MushafTopBar(modifier: Modifier, onExit: () -> Unit, onIndex: () -> Unit, onSearch: () -> Unit, onDate: () -> Unit, onTafsir: () -> Unit) {
     Surface(modifier.fillMaxWidth(), shadowElevation = 6.dp) {
         Row(Modifier.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onIndex) { Icon(Icons.Rounded.List, "الفهرس") }
             Spacer(Modifier.weight(1f))
             IconButton(onSearch) { Icon(Icons.Rounded.Search, "بحث") }
             IconButton(onDate) { Icon(Icons.Rounded.DateRange, "التقويم") }
-            TextButton(onExit) { Text("رجوع للتطبيق") }
+            IconButton(onTafsir) { Icon(Icons.Rounded.MenuBook, "التفسير") }
+            IconButton(onExit) { Icon(Icons.Rounded.ExitToApp, "رجوع للتطبيق") }
         }
     }
 }
