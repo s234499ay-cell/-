@@ -28,9 +28,18 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 private fun JSONArray?.all(): List<Any> = if (this == null) emptyList() else (0 until length()).map { get(it) }
+private fun JSONObject.memoLines(): List<String> =
+    getJSONArray("lines").all().map { it.toString() }
+
+// أسطر لا تُعد حكمًا: الحروف الزائدة وحرف اسم الباب
+private fun isExtra(line: String) =
+    line.contains("زائدة") || line.endsWith("/ أركان الصلاة") || line.endsWith("/ واجبات الصلاة")
+
 private fun JSONObject.count(): Int =
-    optJSONArray("groups").all().sumOf { (it as JSONObject).getJSONArray("items").length() } +
-        (optJSONArray("items")?.length() ?: 0)
+    optJSONObject("memo")?.getJSONArray("groups")?.all()
+        ?.sumOf { g -> (g as JSONObject).memoLines().count { !isExtra(it) } }
+        ?: (optJSONArray("groups").all().sumOf { (it as JSONObject).getJSONArray("items").length() } +
+            (optJSONArray("items")?.length() ?: 0))
 
 private val Navy = Color(0xFF263044)
 private val Velvet = Color(0xFF46516B)
@@ -87,18 +96,42 @@ fun PrayerSiteScreen(onNavigateHome: () -> Unit) {
                         }
                         item { Note(data.getJSONObject("note")) }
                     } else {
-                        val groups = node.optJSONArray("groups")?.all()?.map { it as JSONObject }
-                            ?: listOf(node)
-                        node.optJSONObject("memo")?.let { item { Memo(it) } }
-                        groups.forEach { group ->
-                            if (group !== node && group.has("title")) item {
+                        val memo = node.optJSONObject("memo")
+                        if (memo != null) {
+                            // القائمة بترتيب الترميز، والشرح من العناصر الأصلية كما هو
+                            val details = node.optJSONArray("items").all().filterIsInstance<JSONObject>()
+                            var number = 0
+                            item { MemoHeader(memo) }
+                            memo.getJSONArray("groups").all().map { it as JSONObject }.forEach { group ->
+                                val word = group.getString("word")
+                                if (word.isNotEmpty()) item { Heading(word) }
+                                group.memoLines().forEach { line ->
+                                    if (isExtra(line)) {
+                                        item {
+                                            Text(line, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                    } else {
+                                        val n = ++number
+                                        val detail = details.firstOrNull { line.contains(it.getString("title")) }
+                                        item { Rule(n, line, detail?.getString("text")) }
+                                    }
+                                }
+                            }
+                            item {
                                 Text(
-                                    group.getString("title"), color = LocalYaqeenColors.current.gold,
-                                    style = MaterialTheme.typography.titleMedium
+                                    memo.getString("credit"), color = LocalYaqeenColors.current.gold,
+                                    style = MaterialTheme.typography.bodySmall
                                 )
                             }
-                            itemsIndexed(group.getJSONArray("items").all()) { index, entry ->
-                                Rule(index + 1, entry)
+                        } else {
+                            val groups = node.optJSONArray("groups")?.all()?.map { it as JSONObject }
+                                ?: listOf(node)
+                            groups.forEach { group ->
+                                if (group !== node && group.has("title")) item { Heading(group.getString("title")) }
+                                itemsIndexed(group.getJSONArray("items").all()) { index, entry ->
+                                    val detail = entry as? JSONObject
+                                    Rule(index + 1, detail?.getString("title") ?: entry.toString(), detail?.getString("text"))
+                                }
                             }
                         }
                         node.optJSONObject("note")?.let { item { Note(it) } }
@@ -116,30 +149,28 @@ private fun Badge(number: Int) {
     }
 }
 
+@Composable
+private fun Heading(title: String) {
+    Text(title, color = LocalYaqeenColors.current.gold, style = MaterialTheme.typography.titleMedium)
+}
+
 // حكم واحد؛ إن كان له شرح يفتح باللمس
 @Composable
-private fun Rule(number: Int, entry: Any) {
-    val detail = entry as? JSONObject
+private fun Rule(number: Int, title: String, text: String?) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     YaqeenSectionCard(
-        onClick = if (detail != null) ({ expanded = !expanded }) else null,
+        onClick = if (text != null) ({ expanded = !expanded }) else null,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Badge(number)
                 Spacer(Modifier.width(12.dp))
-                Text(
-                    detail?.getString("title") ?: entry.toString(), Modifier.weight(1f),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                if (detail != null) Text(if (expanded) "−" else "+", color = LocalYaqeenColors.current.gold)
+                Text(title, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface)
+                if (text != null) Text(if (expanded) "−" else "+", color = LocalYaqeenColors.current.gold)
             }
-            AnimatedVisibility(expanded && detail != null) {
-                Text(
-                    detail?.optString("text").orEmpty(), Modifier.padding(top = 10.dp),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+            AnimatedVisibility(expanded && text != null) {
+                Text(text.orEmpty(), Modifier.padding(top = 10.dp), color = MaterialTheme.colorScheme.onSurface)
             }
         }
     }
@@ -159,41 +190,24 @@ private fun Note(note: JSONObject) {
     }
 }
 
-// جملة الحفظ وتفصيل حروفها
+// جملة الحفظ
 @Composable
-private fun Memo(memo: JSONObject) {
-    val gold = LocalYaqeenColors.current.gold
-    YaqeenSectionCard(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().padding(16.dp)) {
-            Text(memo.getString("title"), color = MaterialTheme.colorScheme.onSurface)
-            Box(
-                Modifier.fillMaxWidth().padding(vertical = 12.dp)
-                    .background(Brush.horizontalGradient(listOf(Navy, Velvet)), RoundedCornerShape(14.dp))
-                    .padding(16.dp),
-                Alignment.Center
-            ) {
-                Text(
-                    "( " + memo.getString("phrase") + " )", color = Color.White,
-                    textAlign = TextAlign.Center, style = MaterialTheme.typography.titleLarge
-                )
-            }
-            if (memo.getString("meaning").isNotEmpty()) {
-                Text(memo.getString("meaning"), color = MaterialTheme.colorScheme.onSurface)
-            }
-            memo.getJSONArray("groups").all().map { it as JSONObject }.forEach { group ->
-                if (group.getString("word").isNotEmpty()) {
-                    Text(
-                        group.getString("word"), Modifier.padding(top = 12.dp), color = gold,
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                }
-                group.getJSONArray("lines").all().forEach {
-                    Text(it.toString(), Modifier.padding(top = 6.dp), color = MaterialTheme.colorScheme.onSurface)
-                }
-            }
+private fun MemoHeader(memo: JSONObject) {
+    Column(
+        Modifier.fillMaxWidth()
+            .background(Brush.horizontalGradient(listOf(Navy, Velvet)), RoundedCornerShape(14.dp))
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(memo.getString("title"), color = Color.White, textAlign = TextAlign.Center)
+        Text(
+            "( " + memo.getString("phrase") + " )", Modifier.padding(top = 10.dp), color = Color.White,
+            textAlign = TextAlign.Center, style = MaterialTheme.typography.titleLarge
+        )
+        if (memo.getString("meaning").isNotEmpty()) {
             Text(
-                memo.getString("credit"), Modifier.padding(top = 12.dp), color = gold,
-                style = MaterialTheme.typography.bodySmall
+                memo.getString("meaning"), Modifier.padding(top = 8.dp), color = Color.White,
+                textAlign = TextAlign.Center
             )
         }
     }
