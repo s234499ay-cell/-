@@ -155,18 +155,6 @@ fun DateSheet(close: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TafsirSheet(close: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = close) {
-        Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("التفسير", style = MaterialTheme.typography.titleLarge)
-            Spacer(Modifier.height(12.dp))
-            Text("سيُضاف قريبًا")
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
 fun AyahSheet(
     key: Int, title: String, text: String, bookmarked: Boolean,
     onBookmark: () -> Unit, onTafsir: () -> Unit, close: () -> Unit

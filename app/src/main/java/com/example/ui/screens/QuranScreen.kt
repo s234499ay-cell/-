@@ -106,6 +106,7 @@ fun QuranScreen(onExit: () -> Unit, qiyam: Boolean = false, startKey: Int = 0) {
                 var sheet by remember { mutableStateOf("") }
                 var jump by remember { mutableIntStateOf(0) }
                 var selected by remember { mutableIntStateOf(0) }
+                var tafsirKey by remember { mutableIntStateOf(1001) }
                 val open: (Int) -> Unit = { page = it; jump++; showIndex = false; bars = false; sheet = "" }
 
                 Box(Modifier.fillMaxSize()) {
@@ -135,7 +136,12 @@ fun QuranScreen(onExit: () -> Unit, qiyam: Boolean = false, startKey: Int = 0) {
                         MushafTopBar(
                             Modifier, onExit,
                             { showIndex = true }, { sheet = "search" }, { sheet = "date" },
-                            { sheet = "tafsir" }
+                            {
+                                val first = data.meta.ayahs.first { it.page == page }
+                                tafsirKey = first.surahNumber * 1000 +
+                                    data.meta.ayahs.indexOf(first) - data.meta.surahs[first.surahNumber - 1].startAyah + 1
+                                sheet = "tafsir"
+                            }
                         )
                     }
                     // القائمة تنزلق من اليمين وتأخذ ثلاثة أرباع الشاشة
@@ -165,7 +171,7 @@ fun QuranScreen(onExit: () -> Unit, qiyam: Boolean = false, startKey: Int = 0) {
                                 bookmarks = if (page in bookmarks) bookmarks - page else bookmarks + page
                                 prefs.edit().putStringSet("bookmarks", bookmarks.map(Int::toString).toSet()).apply()
                             },
-                            onTafsir = { selected = 0; sheet = "tafsir" },
+                            onTafsir = { tafsirKey = selected; selected = 0; sheet = "tafsir" },
                             close = { selected = 0 }
                         )
                     }
@@ -174,7 +180,11 @@ fun QuranScreen(onExit: () -> Unit, qiyam: Boolean = false, startKey: Int = 0) {
                             s.ayahs.map { Triple(s.number, it.number, it.text) }
                         }, data.meta.surahs.map { it.name }, { s, ay -> open(data.pageOf(s, ay)) }, open) { sheet = "" }
                         "date" -> DateSheet { sheet = "" }
-                        "tafsir" -> TafsirSheet { sheet = "" }
+                        "tafsir" -> TafsirSheet(
+                            tafsirKey,
+                            data.meta.surahs.map { it.name },
+                            data.meta.surahs.map { it.ayahCount }
+                        ) { sheet = "" }
                     }
                 }
             }
