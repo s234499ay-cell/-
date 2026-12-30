@@ -15,11 +15,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.io.File
-import java.io.FileNotFoundException
 import java.net.HttpURLConnection
 import java.net.URL
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 
 private const val BASE = "https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@v1.2.3/tafsir"
@@ -32,25 +35,64 @@ private val editions = listOf(
     "ar-tafsir-al-tabari" to "الطبري"
 )
 
-// يقرأ المحفوظ أولًا، وإلا ينزّله ويحفظه
-private fun loadTafsir(folder: File, edition: String, surah: Int, ayah: Int): String {
-    val file = File(folder, "$edition/$surah-$ayah.json")
-    val body = if (file.exists()) file.readText() else {
-        val connection = URL("$BASE/$edition/$surah/$ayah.json").openConnection() as HttpURLConnection
-        connection.connectTimeout = 15_000
-        connection.readTimeout = 20_000
-        try {
-            connection.inputStream.bufferedReader().use { it.readText() }
-        } finally {
-            connection.disconnect()
+private fun surahFile(folder: File, edition: String, surah: Int) = File(folder, "$edition/$surah.json")
+
+private fun isComplete(folder: File, edition: String) =
+    (1..114).all { surahFile(folder, edition, it).exists() }
+
+private fun ayahsOf(body: String): JSONArray =
+    if (body.trimStart().startsWith("[")) JSONArray(body) else JSONObject(body).getJSONArray("ayahs")
+
+// ينزّل سور التفسير كلها؛ يستمر حتى لو أُغلقت النافذة، ويكمل من حيث توقف
+private object TafsirDownloader {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    val progress = mutableStateMapOf<String, Int>()
+    val failed = mutableStateMapOf<String, Boolean>()
+
+    fun start(folder: File, edition: String) {
+        if (edition in progress) return
+        failed.remove(edition)
+        progress[edition] = 0
+        scope.launch {
+            try {
+                for (surah in 1..114) {
+                    val file = surahFile(folder, edition, surah)
+                    if (!file.exists()) {
+                        val connection = URL("$BASE/$edition/$surah.json").openConnection() as HttpURLConnection
+                        connection.connectTimeout = 15_000
+                        connection.readTimeout = 60_000
+                        val part = File(file.path + ".part")
+                        try {
+                            part.parentFile?.mkdirs()
+                            connection.inputStream.use { input -> part.outputStream().use { input.copyTo(it) } }
+                        } finally {
+                            connection.disconnect()
+                        }
+                        // لا نعتمد الملف إلا إذا قُرئ كاملًا
+                        ayahsOf(part.readText())
+                        check(part.renameTo(file))
+                    }
+                    progress[edition] = surah
+                }
+            } catch (e: Exception) {
+                failed[edition] = true
+            } finally {
+                progress.remove(edition)
+            }
         }
     }
-    val text = JSONObject(body).getString("text")
-    if (!file.exists()) {
-        file.parentFile?.mkdirs()
-        file.writeText(body)
+}
+
+private fun loadTafsir(folder: File, edition: String, surah: Int, ayah: Int): String {
+    val ayahs = ayahsOf(surahFile(folder, edition, surah).readText())
+    for (i in 0 until ayahs.length()) {
+        val item = ayahs.getJSONObject(i)
+        if (item.getInt("ayah") == ayah) {
+            val html = item.getString("text").replace("\n", "<br>")
+            return Html.fromHtml(html, Html.FROM_HTML_MODE_LEGACY).toString().trim()
+        }
     }
-    return Html.fromHtml(text.replace("\n", "<br>"), Html.FROM_HTML_MODE_LEGACY).toString().trim()
+    return "لا يوجد تفسير مستقل لهذه الآية في هذا الكتاب، قد يكون مشروحًا مع آية مجاورة."
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -61,18 +103,19 @@ fun TafsirSheet(startKey: Int, names: List<String>, counts: List<Int>, close: ()
     var edition by remember { mutableStateOf(prefs.getString("tafsir", editions[1].first)!!) }
     var ayah by rememberSaveable(startKey) { mutableIntStateOf(startKey % 1000) }
     val surah = startKey / 1000
-    var attempt by remember { mutableIntStateOf(0) }
+    val folder = remember { File(context.filesDir, "tafsir") }
+    val running = TafsirDownloader.progress[edition]
+    val ready = remember(edition, running) { isComplete(folder, edition) }
     var text by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(edition, ayah, attempt) {
+    LaunchedEffect(edition, ayah, ready) {
         text = null
-        text = withContext(Dispatchers.IO) {
+        if (ready) text = withContext(Dispatchers.IO) {
             try {
-                loadTafsir(File(context.filesDir, "tafsir"), edition, surah, ayah)
-            } catch (e: FileNotFoundException) {
-                "لا يوجد تفسير مستقل لهذه الآية في هذا الكتاب، قد يكون مشروحًا مع آية مجاورة."
+                loadTafsir(folder, edition, surah, ayah)
             } catch (e: Exception) {
-                "تعذر التحميل. تأكد من الاتصال بالإنترنت ثم اضغط «إعادة المحاولة»."
+                surahFile(folder, edition, surah).delete()
+                "الملف المحفوظ تالف، أعد تنزيله."
             }
         }
     }
@@ -102,11 +145,22 @@ fun TafsirSheet(startKey: Int, names: List<String>, counts: List<Int>, close: ()
             key(edition, ayah) {
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
                     val value = text
-                    if (value == null) {
-                        CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally).padding(24.dp))
+                    val center = Modifier.align(Alignment.CenterHorizontally).padding(12.dp)
+                    if (ready) {
+                        if (value == null) CircularProgressIndicator(center)
+                        else SelectionContainer { Text(value, fontSize = 18.sp, lineHeight = 34.sp) }
+                    } else if (running != null) {
+                        LinearProgressIndicator(progress = { running / 114f }, modifier = Modifier.fillMaxWidth())
+                        Text("جارٍ التنزيل: $running من 114 سورة", center)
                     } else {
-                        SelectionContainer { Text(value, fontSize = 18.sp, lineHeight = 34.sp) }
-                        if (value.startsWith("تعذر")) TextButton({ attempt++ }) { Text("إعادة المحاولة") }
+                        if (TafsirDownloader.failed[edition] == true) {
+                            Text("توقف التنزيل. تأكد من الإنترنت ثم أكمل.", center)
+                        } else {
+                            Text("حمّل هذا التفسير مرة واحدة، وبعدها يعمل بدون إنترنت.", center)
+                        }
+                        Button({ TafsirDownloader.start(folder, edition) }, center) {
+                            Text("تنزيل تفسير " + editions.first { it.first == edition }.second + " كاملًا")
+                        }
                     }
                 }
             }
