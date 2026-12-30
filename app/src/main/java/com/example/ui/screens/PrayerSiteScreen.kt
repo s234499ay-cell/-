@@ -89,6 +89,7 @@ fun PrayerSiteScreen(onNavigateHome: () -> Unit) {
                     } else {
                         val groups = node.optJSONArray("groups")?.all()?.map { it as JSONObject }
                             ?: listOf(node)
+                        node.optJSONObject("memo")?.let { item { Memo(it) } }
                         groups.forEach { group ->
                             if (group !== node && group.has("title")) item {
                                 Text(
@@ -154,6 +155,46 @@ private fun Note(note: JSONObject) {
             lines.filter { it.isNotEmpty() }.forEach {
                 Text(it, Modifier.padding(top = 6.dp), color = MaterialTheme.colorScheme.onSurface)
             }
+        }
+    }
+}
+
+// جملة الحفظ وتفصيل حروفها
+@Composable
+private fun Memo(memo: JSONObject) {
+    val gold = LocalYaqeenColors.current.gold
+    YaqeenSectionCard(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            Text(memo.getString("title"), color = MaterialTheme.colorScheme.onSurface)
+            Box(
+                Modifier.fillMaxWidth().padding(vertical = 12.dp)
+                    .background(Brush.horizontalGradient(listOf(Navy, Velvet)), RoundedCornerShape(14.dp))
+                    .padding(16.dp),
+                Alignment.Center
+            ) {
+                Text(
+                    "( " + memo.getString("phrase") + " )", color = Color.White,
+                    textAlign = TextAlign.Center, style = MaterialTheme.typography.titleLarge
+                )
+            }
+            if (memo.getString("meaning").isNotEmpty()) {
+                Text(memo.getString("meaning"), color = MaterialTheme.colorScheme.onSurface)
+            }
+            memo.getJSONArray("groups").all().map { it as JSONObject }.forEach { group ->
+                if (group.getString("word").isNotEmpty()) {
+                    Text(
+                        group.getString("word"), Modifier.padding(top = 12.dp), color = gold,
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
+                group.getJSONArray("lines").all().forEach {
+                    Text(it.toString(), Modifier.padding(top = 6.dp), color = MaterialTheme.colorScheme.onSurface)
+                }
+            }
+            Text(
+                memo.getString("credit"), Modifier.padding(top = 12.dp), color = gold,
+                style = MaterialTheme.typography.bodySmall
+            )
         }
     }
 }
