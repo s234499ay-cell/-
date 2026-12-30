@@ -20,6 +20,10 @@ import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.ui.platform.LocalView
 import kotlinx.coroutines.delay
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.ui.text.style.TextGeometricTransform
@@ -122,9 +126,14 @@ fun QuranScreen(onExit: () -> Unit, qiyam: Boolean = false, startKey: Int = 0) {
                             continuous = qiyam
                         )
                     }
-                    if (bars) {
+                    AnimatedVisibility(
+                        bars,
+                        Modifier.align(Alignment.TopCenter),
+                        enter = slideInVertically { -it } + fadeIn(),
+                        exit = slideOutVertically { -it } + fadeOut()
+                    ) {
                         MushafTopBar(
-                            Modifier.align(Alignment.TopCenter), onExit,
+                            Modifier, onExit,
                             { showIndex = true }, { sheet = "search" }, { sheet = "date" },
                             { sheet = "tafsir" }
                         )

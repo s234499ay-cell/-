@@ -29,6 +29,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import java.util.Locale
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.nativeCanvas
 import com.example.R
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.imageResource
@@ -90,6 +93,13 @@ fun MushafPageImage(
         return Place((width - w) / 2, w, h, (height - h - gap * (lines - 1)) / 2, gap)
     }
 
+    val strips by produceState<List<ImageBitmap>?>(null, bitmap) {
+        val image = bitmap ?: return@produceState
+        value = withContext(Dispatchers.Default) {
+            splitLines(context, page, image, cuts, heads)
+        }
+    }
+
     val banner = ImageBitmap.imageResource(R.drawable.mushaf_banner)
     val rosette = ImageBitmap.imageResource(R.drawable.mushaf_rosette)
 
@@ -126,15 +136,21 @@ fun MushafPageImage(
                 )
             }
         }
-        for (k in 0 until lines) {
-            val from = (cuts[k] * image.height).roundToInt()
-            val to = (cuts[k + 1] * image.height).roundToInt()
+        heads.forEach { (a, b) ->
             drawImage(
-                image,
-                srcOffset = IntOffset(0, from),
-                srcSize = IntSize(image.width, to - from),
-                dstOffset = IntOffset(at.left.roundToInt(), at.y(cuts[k]).roundToInt()),
-                dstSize = IntSize(at.width.roundToInt(), ((cuts[k + 1] - cuts[k]) * at.height).roundToInt()),
+                banner,
+                dstOffset = IntOffset(at.left.roundToInt(), at.y(a).roundToInt()),
+                dstSize = IntSize(at.width.roundToInt(), ((b - a) * at.height).roundToInt())
+            )
+        }
+        val scale = at.height / image.height
+        val pad = linePad(image.height, lines)
+        strips?.forEachIndexed { k, strip ->
+            val top = at.top + cuts[k] * at.height + k * at.gap - pad * scale
+            drawImage(
+                strip,
+                dstOffset = IntOffset(at.left.roundToInt(), top.roundToInt()),
+                dstSize = IntSize(at.width.roundToInt(), (strip.height * scale).roundToInt()),
                 colorFilter = ColorFilter.tint(ink)
             )
         }
@@ -150,27 +166,65 @@ fun MushafPageImage(
                 dstSize = IntSize(mark, mark)
             )
         }
-        // إطار اسم السورة، ثم الاسم نفسه فوقه
-        heads.forEach { (a, b) ->
-            val top = at.y(a)
-            val height = (b - a) * at.height
-            drawRect(paper, Offset(at.left, top), Size(at.width, height))
-            drawImage(
-                banner,
-                dstOffset = IntOffset(at.left.roundToInt(), top.roundToInt()),
-                dstSize = IntSize(at.width.roundToInt(), height.roundToInt())
-            )
-            val inner = a + (b - a) * 0.1f
-            drawImage(
-                image,
-                srcOffset = IntOffset((image.width * 0.35f).roundToInt(), (image.height * inner).roundToInt()),
-                srcSize = IntSize((image.width * 0.3f).roundToInt(), (image.height * (b - a) * 0.8f).roundToInt()),
-                dstOffset = IntOffset((at.left + at.width * 0.35f).roundToInt(), at.y(inner).roundToInt()),
-                dstSize = IntSize((at.width * 0.3f).roundToInt(), (height * 0.8f).roundToInt()),
-                colorFilter = ColorFilter.tint(ink)
-            )
+    }
+}
+
+private fun linePad(height: Int, lines: Int) = (height / lines * 0.7f).toInt()
+
+private fun splitLines(
+    context: android.content.Context,
+    page: Int,
+    image: ImageBitmap,
+    cuts: List<Float>,
+    heads: List<Pair<Float, Float>>
+): List<ImageBitmap> {
+    val source = image.asAndroidBitmap()
+    val w = source.width
+    val h = source.height
+    val pixels = IntArray(w * h)
+    source.getPixels(pixels, 0, w, 0, 0, w, h)
+    // نحذف خلفية شريط اسم السورة الباهتة ويبقى الاسم
+    heads.forEach { (a, b) ->
+        for (i in (a * h).toInt() * w until minOf(h, (b * h).toInt() + 1) * w) {
+            if (pixels[i] ushr 24 <= 75) pixels[i] = 0
         }
     }
+    val rows = cuts.map { (it * h).roundToInt() }
+    val count = rows.size - 1
+    val pad = linePad(h, count)
+    val lines = List(count) { IntArray(w * (rows[it + 1] - rows[it] + 2 * pad)) }
+    val rest = pixels.copyOf()
+    // مقاطع تنتمي لسطر غير الذي تقع فيه: [السطر، ص، س، الطول]
+    val runs = MushafLines.load(context).getJSONArray(page.toString())
+    for (i in 0 until runs.length() step 4) {
+        val line = runs.getInt(i)
+        val y = runs.getInt(i + 1)
+        val x = runs.getInt(i + 2)
+        val length = runs.getInt(i + 3)
+        val row = y - rows[line] + pad
+        if (row >= 0 && (row + 1) * w <= lines[line].size) {
+            pixels.copyInto(lines[line], row * w + x, y * w + x, y * w + x + length)
+        }
+        rest.fill(0, y * w + x, y * w + x + length)
+    }
+    return lines.mapIndexed { k, target ->
+        val offset = pad * w - rows[k] * w
+        for (i in rows[k] * w until rows[k + 1] * w) {
+            if (rest[i] != 0) target[i + offset] = rest[i]
+        }
+        android.graphics.Bitmap.createBitmap(
+            target, w, target.size / w, android.graphics.Bitmap.Config.ARGB_8888
+        ).asImageBitmap()
+    }
+}
+
+private object MushafLines {
+    private var cached: JSONObject? = null
+
+    @Synchronized
+    fun load(context: android.content.Context): JSONObject = cached ?: JSONObject(
+        context.assets.open("mushaf/lines.json").bufferedReader().use { it.readText() }
+    ).also { cached = it }
 }
 
 private object MushafLayout {
@@ -186,10 +240,12 @@ private object MushafLayout {
 fun PageSlider(page: Int, accent: Color, onPage: (Int) -> Unit) {
     var dragging by remember { mutableStateOf<Int?>(null) }
     val shown = dragging ?: page
-    Row(Modifier.fillMaxWidth().height(34.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
         Canvas(
             Modifier.weight(1f).fillMaxHeight().padding(horizontal = 12.dp).pointerInput(Unit) {
-                fun at(x: Float) = (1 + (1f - x / size.width).coerceIn(0f, 1f) * 603).roundToInt()
+                val knob = 60.dp.toPx()
+                fun at(x: Float) =
+                    (1 + (1f - (x - knob / 2) / (size.width - knob)).coerceIn(0f, 1f) * 603).roundToInt()
                 awaitEachGesture {
                     var target = at(awaitFirstDown().position.x)
                     dragging = target
@@ -205,24 +261,28 @@ fun PageSlider(page: Int, accent: Color, onPage: (Int) -> Unit) {
                 }
             }
         ) {
-            val y = size.height / 2
-            val x = size.width * (1f - (shown - 1) / 603f)
-            drawLine(accent.copy(alpha = 0.3f), Offset(0f, y), Offset(size.width, y), 3.dp.toPx())
-            drawLine(accent, Offset(x, y), Offset(size.width, y), 3.dp.toPx())
-            val r = 9.dp.toPx()
-            val diamond = Path().apply {
-                moveTo(x, y - r)
-                lineTo(x + r, y)
-                lineTo(x, y + r)
-                lineTo(x - r, y)
-                close()
-            }
-            drawPath(diamond, accent)
-            drawCircle(Color.White, r * 0.25f, Offset(x, y))
+            val track = 30.dp.toPx()
+            val knob = 60.dp.toPx()
+            val top = (size.height - track) / 2
+            val round = CornerRadius(track / 2)
+            drawRoundRect(accent.copy(alpha = 0.16f), Offset(0f, top), Size(size.width, track), round)
+            drawRoundRect(accent.copy(alpha = 0.6f), Offset(0f, top), Size(size.width, track), round, style = Stroke(1.dp.toPx()))
+            val x = (size.width - knob) * (1f - (shown - 1) / 603f)
+            drawRoundRect(accent, Offset(x, top), Size(knob, track), round)
+            drawContext.canvas.nativeCanvas.drawText(
+                shown.toString(), x + knob / 2, size.height / 2 + 5.dp.toPx(),
+                android.graphics.Paint().apply {
+                    color = if (accent.luminance() > 0.3f) 0xFF171E2B.toInt() else 0xFFFFFFFF.toInt()
+                    textSize = 14.dp.toPx()
+                    textAlign = android.graphics.Paint.Align.CENTER
+                    isFakeBoldText = true
+                    isAntiAlias = true
+                }
+            )
         }
         Text(
-            "$shown · " + if (shown % 2 == 1) "يمنى" else "يسرى",
-            color = accent, style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(72.dp)
+            if (shown % 2 == 1) "يمنى" else "يسرى",
+            color = accent, style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(56.dp)
         )
     }
 }
