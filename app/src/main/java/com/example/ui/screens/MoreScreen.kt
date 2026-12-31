@@ -26,18 +26,19 @@ import com.example.ui.theme.LocalYaqeenColors
 fun MoreScreen(title: String, onOpen: (AppSection) -> Unit) {
     val strings = LocalAppStrings.current
     val context = LocalContext.current
-    var section by remember { mutableStateOf<String?>(null) }
-    section?.let { KnowledgeDialog(it) { section = null } }
+    fun section(id: String) {
+        context.startActivity(Intent(context, com.example.KnowledgeActivity::class.java).putExtra("id", id))
+    }
     val tiles = listOf<Triple<String, ImageVector, () -> Unit>>(
         Triple("الحديث الشريف", Icons.Rounded.AutoStories) {
             context.startActivity(Intent(context, HadithActivity::class.java))
         },
         Triple(strings.navPrayerRulings, Icons.Rounded.Mosque) { onOpen(AppSection.PRAYER_RULINGS) },
-        Triple(strings.navSettings, Icons.Rounded.Settings) { onOpen(AppSection.SETTINGS) },
-        Triple("معرفة الله عز وجل", Icons.Rounded.AutoAwesome) { section = "allah" },
-        Triple("معرفة رسول الله ﷺ", Icons.Rounded.Favorite) { section = "nabi" },
-        Triple("معاني الأسماء الحسنى", Icons.Rounded.MenuBook) { section = "names" },
-        Triple("الأربعون القدسية", Icons.Rounded.FormatQuote) { section = "qudsi" }
+        Triple("معرفة الله عز وجل", Icons.Rounded.AutoAwesome) { section("allah") },
+        Triple("معرفة رسول الله ﷺ", Icons.Rounded.Favorite) { section("nabi") },
+        Triple("معاني الأسماء الحسنى", Icons.Rounded.MenuBook) { section("names") },
+        Triple("الأربعون القدسية", Icons.Rounded.FormatQuote) { section("qudsi") },
+        Triple("أحكام التجويد", Icons.Rounded.RecordVoiceOver) { section("tajweed") }
     )
     val gold = LocalYaqeenColors.current.gold
 

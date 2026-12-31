@@ -13,14 +13,12 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.example.ui.components.YaqeenSectionCard
 import com.example.ui.theme.LocalYaqeenColors
 import org.json.JSONObject
 
 @Composable
-fun KnowledgeDialog(id: String, onClose: () -> Unit) {
+fun KnowledgeScreen(id: String, onClose: () -> Unit) {
     val context = LocalContext.current
     val data = remember(id) {
         runCatching {
@@ -44,8 +42,7 @@ fun KnowledgeDialog(id: String, onClose: () -> Unit) {
     val quranFont = remember { FontFamily(Typeface.createFromAsset(context.assets, "fonts/KFGQPC Hafs V30.ttf")) }
     val gold = LocalYaqeenColors.current.gold
 
-    Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             Surface(Modifier.fillMaxSize()) {
                 Column(Modifier.systemBarsPadding().padding(horizontal = 16.dp)) {
                     TextButton(onClose) { Text("رجوع") }
@@ -67,5 +64,4 @@ fun KnowledgeDialog(id: String, onClose: () -> Unit) {
                 }
             }
         }
-    }
 }
