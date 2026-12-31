@@ -68,7 +68,7 @@ private class MushafData(
 private fun digits(n: Int) = n.toString().map { "٠١٢٣٤٥٦٧٨٩"[it - '0'] }.joinToString("")
 
 @Composable
-fun QuranScreen(onExit: () -> Unit, qiyam: Boolean = false, startKey: Int = 0) {
+fun QuranScreen(onExit: () -> Unit, qiyam: Boolean = false, startKey: Int = 0, tafsirOnly: Boolean = false) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("yaqeen_mushaf", Context.MODE_PRIVATE) }
     val lastKey = if (qiyam) "last_qiyam" else "last"
@@ -106,10 +106,13 @@ fun QuranScreen(onExit: () -> Unit, qiyam: Boolean = false, startKey: Int = 0) {
             }
             else -> {
                 var bars by remember { mutableStateOf(false) }
-                var sheet by remember { mutableStateOf("") }
+                var sheet by remember { mutableStateOf(if (tafsirOnly) "tafsir" else "") }
                 var jump by remember { mutableIntStateOf(0) }
                 var selected by remember { mutableIntStateOf(0) }
-                var tafsirKey by remember { mutableIntStateOf(1001) }
+                var tafsirKey by remember {
+                    val first = data.meta.ayahs.first { it.page == page }
+                    mutableIntStateOf(first.surahNumber * 1000 + first.ayahNumber)
+                }
                 val open: (Int) -> Unit = { page = it; jump++; showIndex = false; bars = false; sheet = "" }
 
                 Box(Modifier.fillMaxSize()) {
@@ -189,7 +192,7 @@ fun QuranScreen(onExit: () -> Unit, qiyam: Boolean = false, startKey: Int = 0) {
                             pageOf = { data.pageOf(it / 1000, it % 1000) },
                             juzOf = { p -> data.meta.ayahs.first { it.page == p }.juz },
                             textOf = { data.surahs[it / 1000 - 1].ayahs[it % 1000 - 1].text }
-                        ) { sheet = "" }
+                        ) { if (tafsirOnly) onExit() else sheet = "" }
                     }
                 }
             }

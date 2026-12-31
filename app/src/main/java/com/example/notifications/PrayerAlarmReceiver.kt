@@ -16,6 +16,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         const val EXTRA_FAJR_PHRASE = "fajr_phrase"
         const val EXTRA_LANG_CODE = "lang_code"
 
+        const val TYPE_DAILY_DHIKR = "daily_dhikr"
         const val TYPE_PERSISTENT_REFRESH = "persistent_refresh"
         const val TYPE_PRE_PRAYER_VOICE = "pre_prayer_voice"
         const val TYPE_ADHAN = "adhan"
@@ -41,6 +42,13 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         }
 
         when (type) {
+            TYPE_DAILY_DHIKR -> {
+                val (text, source) = com.example.data.DailyDhikr.today(context)
+                NotificationScheduler.showAlertNotification(
+                    context, NotificationScheduler.CHANNEL_ADHKAR, 2010, "ذكر اليوم", "$text\n$source"
+                )
+            }
+
             TYPE_PERSISTENT_REFRESH -> {
                 val refreshIntent = Intent(
                     context,

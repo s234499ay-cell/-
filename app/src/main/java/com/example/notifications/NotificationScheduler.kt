@@ -130,6 +130,16 @@ object NotificationScheduler {
             return
         }
 
+        // إشعار «ذكر اليوم» الساعة 8 صباحًا
+        val eight = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 8)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+            if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_MONTH, 1)
+        }
+        scheduleAlarm(context, 6010, eight.timeInMillis, PrayerAlarmReceiver.TYPE_DAILY_DHIKR, "", false, lang.code)
+
         if (prefs.persistentEnabled) {
             showPersistentNotification(context, schedule, lang, strings)
 

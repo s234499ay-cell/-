@@ -76,6 +76,11 @@ fun QuranHubScreen() {
             }
         }
         item { Line(Icons.Rounded.NightsStay, "مصحف القيام", "صفحة $lastQiyam", gold) { open(true) } }
+        item {
+            Line(Icons.Rounded.MenuBook, "التفسير", "صفحة $last", gold) {
+                launcher.launch(Intent(context, MushafActivity::class.java).putExtra("tafsir", true))
+            }
+        }
         item { Line(Icons.Rounded.EditNote, "ملاحظاتي", "${notes.size}", gold) { showNotes = !showNotes } }
         if (showNotes) {
             if (notes.isEmpty()) item { Text("اضغط مطولًا على آية ثم اختر «الملاحظات»") }

@@ -29,7 +29,8 @@ class MushafActivity : ComponentActivity() {
                     Box(Modifier.systemBarsPadding()) { QuranScreen(
                             onExit = ::finish,
                             qiyam = intent.getBooleanExtra("qiyam", false),
-                            startKey = intent.getIntExtra("ayah", 0)
+                            startKey = intent.getIntExtra("ayah", 0),
+                            tafsirOnly = intent.getBooleanExtra("tafsir", false)
                         ) }
                 }
             }

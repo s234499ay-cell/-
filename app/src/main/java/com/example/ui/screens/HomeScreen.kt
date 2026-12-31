@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -153,12 +154,7 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Surface(
-                        modifier = Modifier.size(48.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        color = yaqeenColors.cardSurface,
-                        border = BorderStroke(1.dp, yaqeenColors.border)
-                    ) {
+                    Box(Modifier.size(48.dp)) {
                         Box(contentAlignment = Alignment.Center) {
                             YaqeenManagedImage(
                                 imageRef = "asset://yaqeen_logo",
@@ -167,7 +163,7 @@ fun HomeScreen(
                                 contentScale = ContentScale.Fit,
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .padding(5.dp)
+                                    
                             )
                         }
                     }
@@ -524,21 +520,25 @@ fun HomeScreen(
                             }
                         }
                     }
+                    val dhikrContext = androidx.compose.ui.platform.LocalContext.current
+                    var dhikr by remember { mutableStateOf(com.example.data.DailyDhikr.today(dhikrContext)) }
+                    LaunchedEffect(Unit) {
+                        while (true) {
+                            dhikr = com.example.data.DailyDhikr.today(dhikrContext)
+                            kotlinx.coroutines.delay(60_000)
+                        }
+                    }
                     Text(
-                        text = homeConfig.dailyDhikrText.ifBlank {
-                            "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ"
-                        },
+                        text = dhikr.first,
                         fontFamily = AmiriFontFamily,
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    if (homeConfig.dailyDhikrSource.isNotBlank()) {
-                        Text(
-                            text = homeConfig.dailyDhikrSource,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = yaqeenColors.secondaryText
-                        )
-                    }
+                    Text(
+                        text = dhikr.second,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = yaqeenColors.secondaryText
+                    )
                     Button(
                         onClick = { onNavigateSection(AppSection.ADHKAR) },
                         modifier = Modifier.fillMaxWidth(),

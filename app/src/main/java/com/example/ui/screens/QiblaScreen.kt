@@ -15,6 +15,9 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -40,7 +43,6 @@ import com.example.data.DefaultIslamicContent
 import com.example.model.CityOption
 import com.example.ui.components.YaqeenSectionCard
 import com.example.ui.theme.LocalYaqeenColors
-import com.example.ui.theme.yaqeenOrnament
 import com.example.util.IslamicCalendarAndPrayerCalculator
 import java.util.Locale
 import kotlin.math.abs
@@ -187,68 +189,91 @@ fun QiblaScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("القبلة", style = MaterialTheme.typography.headlineSmall)
+        Text("القبلة", style = MaterialTheme.typography.headlineMedium)
+        // شريط الإرشاد
         Text(
             when {
                 !hasCompass -> "جوالك لا يحتوي حساس بوصلة"
                 facing -> "✓ أنت متجه إلى القبلة"
-                off > 0 -> "لف يمينًا ${off.roundToInt()}°"
-                else -> "لف يسارًا ${(-off).roundToInt()}°"
+                off > 0 -> "لف يمينًا ${off.roundToInt()}° ↻"
+                else -> "↺ لف يسارًا ${(-off).roundToInt()}°"
             },
-            color = if (facing) ring else gold, style = MaterialTheme.typography.titleLarge
+            Modifier.fillMaxWidth()
+                .background(if (facing) Color(0xFF2E7D57) else navy, RoundedCornerShape(50))
+                .padding(vertical = 14.dp),
+            color = if (facing) Color.White else Color(0xFFD9C29A),
+            style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center
         )
 
-        Canvas(Modifier.fillMaxWidth(0.92f).aspectRatio(1f)) {
+        Canvas(Modifier.fillMaxWidth(0.95f).aspectRatio(1f)) {
             val r = size.minDimension / 2f
             val top = center.y - r
-            drawCircle(navy, r)
-            drawCircle(ring, r - 3.dp.toPx(), style = Stroke(5.dp.toPx()))
-            drawCircle(ring.copy(alpha = 0.4f), r * 0.72f, style = Stroke(1.dp.toPx()))
+            val sand = Color(0xFFD9C29A)
+            // الهالة والإطار
+            drawCircle(ring.copy(alpha = if (facing) 0.35f else 0.18f), r)
+            drawCircle(Brush.radialGradient(listOf(Color(0xFF3A4766), Color(0xFF111827)), center, r), r * 0.94f)
+            drawCircle(ring, r * 0.94f, style = Stroke(4.dp.toPx()))
+            drawCircle(ring.copy(alpha = 0.5f), r * 0.89f, style = Stroke(1.dp.toPx()))
             val paint = android.graphics.Paint().apply {
-                color = ivory.toArgb()
-                textSize = r * 0.11f
+                textSize = r * 0.12f
                 textAlign = android.graphics.Paint.Align.CENTER
+                isFakeBoldText = true
                 isAntiAlias = true
             }
             rotate(-heading) {
-                for (deg in 0 until 360 step 5) rotate(deg.toFloat()) {
+                for (deg in 0 until 360 step 6) rotate(deg.toFloat()) {
+                    val major = deg % 30 == 0
                     drawLine(
-                        ivory.copy(alpha = if (deg % 30 == 0) 0.9f else 0.35f),
-                        Offset(center.x, top + 10.dp.toPx()),
-                        Offset(center.x, top + (if (deg % 30 == 0) 22.dp else 16.dp).toPx()), 2f
+                        sand.copy(alpha = if (major) 0.95f else 0.35f),
+                        Offset(center.x, top + r * 0.13f),
+                        Offset(center.x, top + r * if (major) 0.21f else 0.17f),
+                        (if (major) 2.5.dp else 1.dp).toPx()
                     )
+                }
+                // وردة الاتجاهات
+                for (k in 0 until 8) rotate(k * 45f) {
+                    val long = if (k % 2 == 0) 0.5f else 0.3f
+                    val petal = Path().apply {
+                        moveTo(center.x, center.y - r * long)
+                        lineTo(center.x + r * 0.07f, center.y - r * 0.09f)
+                        lineTo(center.x, center.y)
+                        lineTo(center.x - r * 0.07f, center.y - r * 0.09f)
+                        close()
+                    }
+                    drawPath(petal, sand.copy(alpha = if (k % 2 == 0) 0.28f else 0.15f))
                 }
                 listOf("ش", "ق", "ج", "غ").forEachIndexed { i, letter ->
                     rotate(i * 90f) {
-                        drawContext.canvas.nativeCanvas.drawText(letter, center.x, top + r * 0.28f, paint)
+                        paint.color = (if (i == 0) Color(0xFFE5765F) else ivory).toArgb()
+                        drawContext.canvas.nativeCanvas.drawText(letter, center.x, top + r * 0.34f, paint)
                     }
                 }
                 rotate(qibla) {
-                    drawLine(ring, center, Offset(center.x, top + r * 0.4f), 6.dp.toPx())
-                    val arrow = Path().apply {
+                    val needle = Path().apply {
                         moveTo(center.x, top + r * 0.3f)
-                        lineTo(center.x - r * 0.07f, top + r * 0.44f)
-                        lineTo(center.x + r * 0.07f, top + r * 0.44f)
+                        lineTo(center.x + r * 0.065f, center.y)
+                        lineTo(center.x - r * 0.065f, center.y)
                         close()
                     }
-                    drawPath(arrow, ring)
-                    // الكعبة
-                    val box = r * 0.17f
-                    val corner = Offset(center.x - box / 2, top + r * 0.09f)
-                    drawRect(Color.Black, corner, Size(box, box))
-                    drawRect(ring, Offset(corner.x, corner.y + box * 0.25f), Size(box, box * 0.14f))
-                    drawRect(ring, corner, Size(box, box), style = Stroke(2f))
+                    drawPath(needle, Brush.verticalGradient(listOf(ring, ring.copy(alpha = 0.5f)), top, center.y))
+                    // الكعبة على محيط البوصلة
+                    val box = r * 0.2f
+                    val corner = Offset(center.x - box / 2, top + r * 0.01f)
+                    drawCircle(ring, box * 0.95f, Offset(center.x, corner.y + box / 2))
+                    drawRect(Color(0xFF0B0B0B), corner, Size(box, box))
+                    drawRect(Color(0xFFE2C46E), Offset(corner.x, corner.y + box * 0.22f), Size(box, box * 0.13f))
                 }
             }
-            drawCircle(ivory, 7.dp.toPx())
+            drawCircle(sand, r * 0.065f)
+            drawCircle(navy, r * 0.03f)
             // مؤشر أعلى الجوال
             val pointer = Path().apply {
-                moveTo(center.x, top + 14.dp.toPx())
-                lineTo(center.x - 10.dp.toPx(), top - 6.dp.toPx())
-                lineTo(center.x + 10.dp.toPx(), top - 6.dp.toPx())
+                moveTo(center.x, top + r * 0.03f)
+                lineTo(center.x - r * 0.05f, top - r * 0.07f)
+                lineTo(center.x + r * 0.05f, top - r * 0.07f)
                 close()
             }
-            drawPath(pointer, gold)
+            drawPath(pointer, gold.copy(alpha = 0.85f))
         }
 
         if (disturbed || weak) {
@@ -259,15 +284,18 @@ fun QiblaScreen(
             )
         }
 
-        YaqeenSectionCard(modifier = Modifier.fillMaxWidth()) {
-            Row(Modifier.fillMaxWidth().yaqeenOrnament(gold.copy(alpha = 0.1f)).padding(16.dp)) {
-                listOf(
-                    "زاوية القبلة" to String.format(Locale.US, "%.1f°", qibla),
-                    "المسافة" to "${distance.roundToInt()} كم",
-                    "اتجاهك" to "${((heading % 360 + 360) % 360).roundToInt()}°"
-                ).forEach { (title, value) ->
-                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(value, color = gold, style = MaterialTheme.typography.titleLarge)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(
+                "زاوية القبلة" to String.format(Locale.US, "%.1f°", qibla),
+                "المسافة" to "${distance.roundToInt()} كم",
+                "اتجاهك" to "${((heading % 360 + 360) % 360).roundToInt()}°"
+            ).forEach { (title, value) ->
+                YaqeenSectionCard(modifier = Modifier.weight(1f)) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(vertical = 14.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(value, color = gold, style = MaterialTheme.typography.titleMedium, maxLines = 1)
                         Text(title, style = MaterialTheme.typography.labelMedium)
                     }
                 }
