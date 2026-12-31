@@ -129,6 +129,7 @@ fun HadithScreen(onExit: () -> Unit) {
     var chapter by remember { mutableStateOf<Int?>(null) }
     var busy by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
+    var opened by remember { mutableStateOf<Hadith?>(null) }
     val gold = LocalYaqeenColors.current.gold
 
     fun back() {
@@ -157,6 +158,7 @@ fun HadithScreen(onExit: () -> Unit) {
         }
     }
 
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton({ back() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "رجوع") }
@@ -209,7 +211,7 @@ fun HadithScreen(onExit: () -> Unit) {
                 }
                 items(shown) { hadith ->
                     val reference = "${selected?.second}، رقم ${hadith.number}"
-                    YaqeenSectionCard(modifier = Modifier.fillMaxWidth()) {
+                    YaqeenSectionCard(onClick = { opened = hadith }, modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp)) {
                             Text(hadith.text, fontSize = 18.sp, lineHeight = 32.sp)
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -224,5 +226,11 @@ fun HadithScreen(onExit: () -> Unit) {
                 }
             }
         }
+    }
+    opened?.let { h ->
+        HadithDetail(
+            selected!!.first, selected!!.second, book?.chapters?.get(h.chapter).orEmpty(), h.number, h.text
+        ) { opened = null }
+    }
     }
 }
