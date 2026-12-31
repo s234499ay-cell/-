@@ -46,6 +46,7 @@ fun MushafPageImage(
     page: Int,
     keyOf: (Int) -> Int,
     selected: Int,
+    marked: Set<Int>,
     ink: Color,
     accent: Color,
     paper: Color,
@@ -170,7 +171,24 @@ fun MushafPageImage(
         }
         // زخرفة علامات الآيات (الرقم يظهر من وسطها)
         val mark = (at.width * 0.068f).roundToInt()
-        marks.forEach { (x, y) ->
+        marks.forEachIndexed { n, (x, y) ->
+            // شريط الفاصل فوق وردة الآية
+            if (keys[n] in marked) {
+                val cx = at.left + x * at.width
+                val top = at.y(y) - mark * 1.15f
+                val half = mark * 0.22f
+                drawPath(
+                    androidx.compose.ui.graphics.Path().apply {
+                        moveTo(cx - half, top)
+                        lineTo(cx + half, top)
+                        lineTo(cx + half, top + mark * 0.75f)
+                        lineTo(cx, top + mark * 0.55f)
+                        lineTo(cx - half, top + mark * 0.75f)
+                        close()
+                    },
+                    Color(0xFFD0574F)
+                )
+            }
             drawImage(
                 rosette,
                 dstOffset = IntOffset(

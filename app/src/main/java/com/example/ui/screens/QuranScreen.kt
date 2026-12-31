@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.border
 import android.content.Context
 import android.graphics.Typeface
 import androidx.activity.compose.BackHandler
@@ -73,7 +76,7 @@ fun QuranScreen(onExit: () -> Unit, qiyam: Boolean = false, startKey: Int = 0) {
     var startDone by rememberSaveable { mutableStateOf(startKey == 0) }
     var showIndex by rememberSaveable { mutableStateOf(false) }
     var bookmarks by remember {
-        mutableStateOf(prefs.getStringSet("bookmarks", emptySet())!!.map { it.toInt() }.toSet())
+        mutableStateOf(prefs.getStringSet("ayah_marks", emptySet())!!.map { it.toInt() }.toSet())
     }
     val result by produceState<Result<MushafData>?>(null) {
         value = withContext(Dispatchers.IO) {
@@ -116,10 +119,6 @@ fun QuranScreen(onExit: () -> Unit, qiyam: Boolean = false, startKey: Int = 0) {
                             onPage = {
                                 page = it
                                 prefs.edit().putInt(lastKey, it).apply()
-                            },
-                            onBookmark = {
-                                bookmarks = if (it in bookmarks) bookmarks - it else bookmarks + it
-                                prefs.edit().putStringSet("bookmarks", bookmarks.map(Int::toString).toSet()).apply()
                             },
                             onTap = { bars = !bars },
                             selected = selected,
@@ -166,10 +165,10 @@ fun QuranScreen(onExit: () -> Unit, qiyam: Boolean = false, startKey: Int = 0) {
                             key = selected,
                             title = "${data.meta.surahs[s - 1].name}: ${digits(a)}",
                             text = data.surahs[s - 1].ayahs.getOrNull(a - 1)?.text.orEmpty(),
-                            bookmarked = page in bookmarks,
+                            bookmarked = selected in bookmarks,
                             onBookmark = {
-                                bookmarks = if (page in bookmarks) bookmarks - page else bookmarks + page
-                                prefs.edit().putStringSet("bookmarks", bookmarks.map(Int::toString).toSet()).apply()
+                                bookmarks = if (selected in bookmarks) bookmarks - selected else bookmarks + selected
+                                prefs.edit().putStringSet("ayah_marks", bookmarks.map(Int::toString).toSet()).apply()
                             },
                             onTafsir = { tafsirKey = selected; selected = 0; sheet = "tafsir" },
                             close = { selected = 0 }
@@ -183,7 +182,12 @@ fun QuranScreen(onExit: () -> Unit, qiyam: Boolean = false, startKey: Int = 0) {
                         "tafsir" -> TafsirSheet(
                             tafsirKey,
                             data.meta.surahs.map { it.name },
-                            data.meta.surahs.map { it.ayahCount }
+                            keysOf = { p ->
+                                data.meta.ayahs.filter { it.page == p }.map { it.surahNumber * 1000 + it.ayahNumber }
+                            },
+                            pageOf = { data.pageOf(it / 1000, it % 1000) },
+                            juzOf = { p -> data.meta.ayahs.first { it.page == p }.juz },
+                            textOf = { data.surahs[it / 1000 - 1].ayahs[it % 1000 - 1].text }
                         ) { sheet = "" }
                     }
                 }
@@ -192,103 +196,119 @@ fun QuranScreen(onExit: () -> Unit, qiyam: Boolean = false, startKey: Int = 0) {
     }
 }
 
+private val PanelNight = Color(0xFF171E2B)
+private val PanelCard = Color(0xFF263044)
+private val PanelGold = Color(0xFFD9C29A)
+
+// فهرس المصحف
 @Composable
 private fun Index(data: MushafData, current: Int, bookmarks: Set<Int>, open: (Int) -> Unit) {
-    var section by rememberSaveable { mutableIntStateOf(0) }
-    var byQuarter by rememberSaveable { mutableStateOf(false) }
+    var tab by rememberSaveable { mutableIntStateOf(0) }
     val currentSurah = data.meta.ayahs.first { it.page == current }.surahNumber
 
-    Column(Modifier.fillMaxSize()) {
-        if (section == 0) {
-            Row(
-                Modifier.align(Alignment.CenterHorizontally).padding(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+    Column(Modifier.fillMaxSize().background(PanelNight)) {
+        Column(
+            Modifier.fillMaxWidth()
+                .background(Color(0xFF46516B), RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
+                .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text("فهرس المصحف", color = PanelGold, style = MaterialTheme.typography.headlineSmall)
+            Row(Modifier.padding(top = 14.dp).background(PanelNight, CircleShape).padding(4.dp)) {
+                listOf("السور", "الأرباع", "الفواصل").forEachIndexed { i, label ->
+                    Text(
+                        label,
+                        Modifier.weight(1f).clip(CircleShape)
+                            .background(if (tab == i) PanelGold else Color.Transparent)
+                            .clickable { tab = i }.padding(vertical = 8.dp),
+                        color = if (tab == i) PanelNight else Color.White, textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+        val spacing = Arrangement.spacedBy(8.dp)
+        val padding = PaddingValues(12.dp)
+        when {
+            tab == 2 && bookmarks.isEmpty() -> Text(
+                "اضغط مطولًا على آية ثم اختر «ضع فاصلًا»",
+                Modifier.fillMaxWidth().padding(32.dp), color = Color.White, textAlign = TextAlign.Center
+            )
+            tab == 2 -> LazyColumn(contentPadding = padding, verticalArrangement = spacing) {
+                itemsIndexed(bookmarks.sorted()) { _, key ->
+                    val s = key / 1000
+                    val a = key % 1000
+                    val p = data.pageOf(s, a)
+                    Entry(
+                        digits(a), data.surahs[s - 1].ayahs[a - 1].text,
+                        "${data.meta.surahs[s - 1].name} - الصفحة ${digits(p)}"
+                    ) { open(p) }
+                }
+            }
+            tab == 1 -> LazyColumn(contentPadding = padding, verticalArrangement = spacing) {
+                itemsIndexed(data.meta.quarters) { i, q ->
+                    val p = data.pageOf(q.surahNumber, q.ayahNumber)
+                    if (i % 8 == 0) JuzTitle(i / 8 + 1)
+                    val mark = if (i % 4 == 0) digits(i / 4 + 1) else listOf("¼", "½", "¾")[i % 4 - 1]
+                    Entry(
+                        mark, data.surahs[q.surahNumber - 1].ayahs[q.ayahNumber - 1].text,
+                        "${data.meta.surahs[q.surahNumber - 1].name}: ${digits(q.ayahNumber)} - الصفحة ${digits(p)}"
+                    ) { open(p) }
+                }
+            }
+            else -> LazyColumn(
+                state = rememberLazyListState((currentSurah - 3).coerceAtLeast(0)),
+                contentPadding = padding, verticalArrangement = spacing
             ) {
-                FilterChip(!byQuarter, { byQuarter = false }, { Text("السور", Modifier.padding(horizontal = 20.dp)) })
-                FilterChip(byQuarter, { byQuarter = true }, { Text("الأرباع", Modifier.padding(horizontal = 20.dp)) })
-            }
-        }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            when {
-                section == 1 && bookmarks.isEmpty() ->
-                    Text("اضغط مطولًا على أي صفحة لإضافة فاصل", Modifier.align(Alignment.Center).padding(24.dp))
-                section == 1 -> LazyColumn(Modifier.fillMaxSize()) {
-                    itemsIndexed(bookmarks.sorted()) { _, p ->
-                        val first = data.meta.ayahs.first { it.page == p }
-                        Entry(digits(p), data.meta.surahs[first.surahNumber - 1].name, "الصفحة ${digits(p)}") { open(p) }
-                    }
-                }
-                byQuarter -> LazyColumn(Modifier.fillMaxSize()) {
-                    itemsIndexed(data.meta.quarters) { i, q ->
-                        val p = data.pageOf(q.surahNumber, q.ayahNumber)
-                        if (i % 8 == 0) JuzTitle(i / 8 + 1)
-                        val mark = if (i % 4 == 0) digits(i / 4 + 1) else listOf("¼", "½", "¾")[i % 4 - 1]
-                        Entry(
-                            mark,
-                            data.surahs[q.surahNumber - 1].ayahs[q.ayahNumber - 1].text,
-                            "${data.meta.surahs[q.surahNumber - 1].name}: ${digits(q.ayahNumber)} - الصفحة ${digits(p)}"
-                        ) { open(p) }
-                    }
-                }
-                else -> LazyColumn(
-                    Modifier.fillMaxSize(),
-                    state = rememberLazyListState((currentSurah - 3).coerceAtLeast(0))
-                ) {
-                    itemsIndexed(data.meta.surahs) { i, s ->
-                        val start = data.meta.ayahs[s.startAyah]
-                        if (i == 0 || data.meta.ayahs[data.meta.surahs[i - 1].startAyah].juz != start.juz) JuzTitle(start.juz)
-                        val kind = if (s.revelationType == "Meccan") "مكية" else "مدنية"
-                        Entry(
-                            digits(s.number), s.name,
-                            "الصفحة ${digits(start.page)} - آياتها ${digits(s.ayahCount)} - $kind",
-                            selected = s.number == currentSurah
-                        ) { open(start.page) }
-                    }
+                itemsIndexed(data.meta.surahs) { i, s ->
+                    val start = data.meta.ayahs[s.startAyah]
+                    if (i == 0 || data.meta.ayahs[data.meta.surahs[i - 1].startAyah].juz != start.juz) JuzTitle(start.juz)
+                    val kind = if (s.revelationType == "Meccan") "مكية" else "مدنية"
+                    Entry(
+                        digits(s.number), s.name, "$kind - آياتها ${digits(s.ayahCount)}",
+                        selected = s.number == currentSurah, end = digits(start.page)
+                    ) { open(start.page) }
                 }
             }
-        }
-        NavigationBar(containerColor = MaterialTheme.colorScheme.surface, windowInsets = WindowInsets(0, 0, 0, 0)) {
-            NavigationBarItem(section == 0, { section = 0 },
-                { Icon(Icons.Rounded.List, null) }, label = { Text("السور") })
-            NavigationBarItem(section == 1, { section = 1 },
-                { Icon(Icons.Rounded.Bookmark, null) }, label = { Text("الفواصل") })
         }
     }
 }
 
 @Composable
 private fun JuzTitle(juz: Int) {
-    Text(
-        "الجزء ${digits(juz)}",
-        color = LocalYaqeenColors.current.gold,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
-    )
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        HorizontalDivider(Modifier.weight(1f), color = PanelGold.copy(alpha = 0.4f))
+        Text("الجزء ${digits(juz)}", Modifier.padding(horizontal = 12.dp), color = PanelGold, fontWeight = FontWeight.Bold)
+        HorizontalDivider(Modifier.weight(1f), color = PanelGold.copy(alpha = 0.4f))
+    }
 }
 
 @Composable
-private fun Entry(mark: String, title: String, subtitle: String, selected: Boolean = false, onClick: () -> Unit) {
+private fun Entry(
+    mark: String, title: String, subtitle: String, selected: Boolean = false, end: String = "",
+    onClick: () -> Unit
+) {
+    val shape = RoundedCornerShape(18.dp)
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().clip(shape).background(PanelCard)
+            .border(if (selected) 2.dp else 0.dp, if (selected) PanelGold else PanelCard, shape)
+            .clickable(onClick = onClick).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            Modifier.size(44.dp).background(
-                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                CircleShape
-            ),
-            Alignment.Center
-        ) {
+        // نجمة ثمانية من مربعين متقاطعين
+        Box(Modifier.size(46.dp), Alignment.Center) {
+            listOf(0f, 45f).forEach {
+                Box(Modifier.size(32.dp).rotate(it).background(PanelGold, RoundedCornerShape(5.dp)))
+            }
+            Text(mark, color = PanelNight, fontWeight = FontWeight.Bold)
+        }
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(
-                mark, fontWeight = FontWeight.Bold,
-                color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                title, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.titleMedium
             )
+            Text(subtitle, color = Color.White.copy(alpha = 0.65f), style = MaterialTheme.typography.bodySmall)
         }
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = LocalYaqeenColors.current.secondaryText)
-        }
+        if (end.isNotEmpty()) Text(end, color = PanelGold, style = MaterialTheme.typography.titleSmall)
     }
 }
 
@@ -299,7 +319,6 @@ private fun Reader(
     start: Int,
     bookmarks: Set<Int>,
     onPage: (Int) -> Unit,
-    onBookmark: (Int) -> Unit,
     onTap: () -> Unit,
     selected: Int,
     onAyah: (Int) -> Unit,
@@ -325,7 +344,7 @@ private fun Reader(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     onClick = onTap,
-                    onLongClick = { onBookmark(number) }
+                    onLongClick = {}
                 )
                 .padding(horizontal = 8.dp, vertical = if (continuous) 0.dp else 6.dp)
         ) {
@@ -335,7 +354,6 @@ private fun Reader(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("الجزء ${digits(first.juz)}", color = accent, fontWeight = FontWeight.Bold)
-                if (number in bookmarks) Icon(Icons.Rounded.Bookmark, "فاصل", tint = accent)
                 Text(
                     onThisPage.map { it.surahNumber }.distinct()
                         .joinToString(" • ") { data.meta.surahs[it - 1].name },
@@ -348,7 +366,7 @@ private fun Reader(
                     val surah = data.meta.surahs.last { it.startAyah <= g }
                     surah.number * 1000 + g - surah.startAyah + 1
                 },
-                selected, ink, accent, paper, onTap, onAyah,
+                selected, bookmarks, ink, accent, paper, onTap, onAyah,
                 if (continuous) Modifier.fillMaxWidth().aspectRatio(0.625f)
                 else Modifier.weight(1f).fillMaxWidth()
             )
