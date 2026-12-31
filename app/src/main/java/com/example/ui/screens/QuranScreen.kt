@@ -204,7 +204,7 @@ private val PanelGold = Color(0xFFD9C29A)
 @Composable
 private fun Index(data: MushafData, current: Int, bookmarks: Set<Int>, open: (Int) -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    val currentSurah = data.meta.ayahs.first { it.page == current }.surahNumber
+    val onPage = data.meta.ayahs.filter { it.page == current }.map { it.surahNumber }.toSet()
 
     Column(Modifier.fillMaxSize().background(PanelNight)) {
         Column(
@@ -256,7 +256,7 @@ private fun Index(data: MushafData, current: Int, bookmarks: Set<Int>, open: (In
                 }
             }
             else -> LazyColumn(
-                state = rememberLazyListState((currentSurah - 3).coerceAtLeast(0)),
+                state = rememberLazyListState((onPage.first() - 3).coerceAtLeast(0)),
                 contentPadding = padding, verticalArrangement = spacing
             ) {
                 itemsIndexed(data.meta.surahs) { i, s ->
@@ -265,7 +265,7 @@ private fun Index(data: MushafData, current: Int, bookmarks: Set<Int>, open: (In
                     val kind = if (s.revelationType == "Meccan") "مكية" else "مدنية"
                     Entry(
                         digits(s.number), s.name, "$kind - آياتها ${digits(s.ayahCount)}",
-                        selected = s.number == currentSurah, end = digits(start.page)
+                        selected = s.number in onPage, end = digits(start.page)
                     ) { open(start.page) }
                 }
             }
@@ -289,7 +289,7 @@ private fun Entry(
 ) {
     val shape = RoundedCornerShape(18.dp)
     Row(
-        Modifier.fillMaxWidth().clip(shape).background(PanelCard)
+        Modifier.fillMaxWidth().clip(shape).background(if (selected) Color(0xFF46516B) else PanelCard)
             .border(if (selected) 2.dp else 0.dp, if (selected) PanelGold else PanelCard, shape)
             .clickable(onClick = onClick).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
