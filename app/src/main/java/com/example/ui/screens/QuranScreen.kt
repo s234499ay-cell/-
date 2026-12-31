@@ -164,6 +164,7 @@ fun QuranScreen(onExit: () -> Unit, qiyam: Boolean = false, startKey: Int = 0) {
                         AyahSheet(
                             key = selected,
                             title = "${data.meta.surahs[s - 1].name}: ${digits(a)}",
+                            source = "${data.meta.surahs[s - 1].name}: $a",
                             text = data.surahs[s - 1].ayahs.getOrNull(a - 1)?.text.orEmpty(),
                             bookmarked = selected in bookmarks,
                             onBookmark = {
@@ -179,7 +180,7 @@ fun QuranScreen(onExit: () -> Unit, qiyam: Boolean = false, startKey: Int = 0) {
                             s.ayahs.map { Triple(s.number, it.number, it.text) }
                         }, data.meta.surahs.map { it.name }, { s, ay -> open(data.pageOf(s, ay)) }, open) { sheet = "" }
                         "date" -> DateSheet { sheet = "" }
-                        "tafsir" -> TafsirSheet(
+                        "tafsir" -> TafsirPage(
                             tafsirKey,
                             data.meta.surahs.map { it.name },
                             keysOf = { p ->
@@ -204,6 +205,8 @@ private val PanelGold = Color(0xFFD9C29A)
 @Composable
 private fun Index(data: MushafData, current: Int, bookmarks: Set<Int>, open: (Int) -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    val context = LocalContext.current
+    val notes = remember(tab) { readNotes(context.getSharedPreferences("yaqeen_mushaf", Context.MODE_PRIVATE)) }
     val onPage = data.meta.ayahs.filter { it.page == current }.map { it.surahNumber }.toSet()
 
     Column(Modifier.fillMaxSize().background(PanelNight)) {
@@ -215,13 +218,14 @@ private fun Index(data: MushafData, current: Int, bookmarks: Set<Int>, open: (In
         ) {
             Text("فهرس المصحف", color = PanelGold, style = MaterialTheme.typography.headlineSmall)
             Row(Modifier.padding(top = 14.dp).background(PanelNight, CircleShape).padding(4.dp)) {
-                listOf("السور", "الأرباع", "الفواصل").forEachIndexed { i, label ->
+                listOf("السور", "الأرباع", "الفواصل", "ملاحظاتي").forEachIndexed { i, label ->
                     Text(
                         label,
                         Modifier.weight(1f).clip(CircleShape)
                             .background(if (tab == i) PanelGold else Color.Transparent)
                             .clickable { tab = i }.padding(vertical = 8.dp),
-                        color = if (tab == i) PanelNight else Color.White, textAlign = TextAlign.Center
+                        color = if (tab == i) PanelNight else Color.White, textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.bodyMedium, maxLines = 1
                     )
                 }
             }
@@ -241,6 +245,21 @@ private fun Index(data: MushafData, current: Int, bookmarks: Set<Int>, open: (In
                     Entry(
                         digits(a), data.surahs[s - 1].ayahs[a - 1].text,
                         "${data.meta.surahs[s - 1].name} - الصفحة ${digits(p)}"
+                    ) { open(p) }
+                }
+            }
+            tab == 3 && notes.isEmpty() -> Text(
+                "اضغط مطولًا على آية ثم اختر «الملاحظات»",
+                Modifier.fillMaxWidth().padding(32.dp), color = Color.White, textAlign = TextAlign.Center
+            )
+            tab == 3 -> LazyColumn(contentPadding = padding, verticalArrangement = spacing) {
+                itemsIndexed(notes) { _, (key, note) ->
+                    val s = key / 1000
+                    val a = key % 1000
+                    val p = data.pageOf(s, a)
+                    NoteCard(
+                        "${data.meta.surahs[s - 1].name}: ${digits(a)} - الصفحة ${digits(p)}",
+                        data.surahs[s - 1].ayahs[a - 1].text, note, night = true
                     ) { open(p) }
                 }
             }

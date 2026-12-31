@@ -23,6 +23,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.MushafActivity
+import com.example.data.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.example.ui.theme.LocalYaqeenColors
 
 // قائمة المصاحف
@@ -31,7 +34,7 @@ fun QuranHubScreen() {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("yaqeen_mushaf", Context.MODE_PRIVATE) }
     var returns by remember { mutableIntStateOf(0) }
-    var showStarred by remember { mutableStateOf(false) }
+    var showNotes by remember { mutableStateOf(false) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { returns++ }
     fun open(qiyam: Boolean, key: Int = 0) = launcher.launch(
         Intent(context, MushafActivity::class.java).putExtra("qiyam", qiyam).putExtra("ayah", key)
@@ -39,9 +42,11 @@ fun QuranHubScreen() {
     // تعاد القراءة بعد الرجوع من المصحف
     val last = remember(returns) { prefs.getInt("last", 1) }
     val lastQiyam = remember(returns) { prefs.getInt("last_qiyam", 1) }
-    val starred = remember(returns, showStarred) {
-        prefs.all.filter { it.key.startsWith("star_") && it.value == true }
-            .keys.mapNotNull { it.removePrefix("star_").toIntOrNull() }.sorted()
+    val notes = remember(returns, showNotes) { readNotes(prefs) }
+    val quran by produceState<Pair<List<QuranJsonSurah>, QuranMetadata>?>(null) {
+        value = withContext(Dispatchers.IO) {
+            runCatching { QuranJsonRepository.load(context) to QuranMetadataRepository.load(context) }.getOrNull()
+        }
     }
 
     val gold = LocalYaqeenColors.current.gold
@@ -71,11 +76,17 @@ fun QuranHubScreen() {
             }
         }
         item { Line(Icons.Rounded.NightsStay, "مصحف القيام", "صفحة $lastQiyam", gold) { open(true) } }
-        item { Line(Icons.Rounded.Star, "آياتي المختارة", "${starred.size}", gold) { showStarred = !showStarred } }
-        if (showStarred) {
-            if (starred.isEmpty()) item { Text("اضغط مطولًا على آية ثم اضغط النجمة") }
-            items(starred) { key ->
-                TextButton({ open(false, key) }) { Text("سورة رقم ${key / 1000} • آية ${key % 1000}") }
+        item { Line(Icons.Rounded.EditNote, "ملاحظاتي", "${notes.size}", gold) { showNotes = !showNotes } }
+        if (showNotes) {
+            if (notes.isEmpty()) item { Text("اضغط مطولًا على آية ثم اختر «الملاحظات»") }
+            quran?.let { (surahs, meta) ->
+                items(notes, key = { it.first }) { (key, note) ->
+                    val s = key / 1000
+                    val a = key % 1000
+                    NoteCard(
+                        "${meta.surahs[s - 1].name} • آية $a", surahs[s - 1].ayahs[a - 1].text, note
+                    ) { open(false, key) }
+                }
             }
         }
     }

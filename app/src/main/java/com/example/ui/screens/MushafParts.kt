@@ -4,6 +4,8 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.widget.Toast
+import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalContext
 import android.icu.text.SimpleDateFormat
 import android.icu.util.ULocale
@@ -156,40 +158,53 @@ fun DateSheet(close: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AyahSheet(
-    key: Int, title: String, text: String, bookmarked: Boolean,
+    key: Int, title: String, source: String, text: String, bookmarked: Boolean,
     onBookmark: () -> Unit, onTafsir: () -> Unit, close: () -> Unit
 ) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("yaqeen_mushaf", Context.MODE_PRIVATE) }
-    var starred by remember { mutableStateOf(prefs.getBoolean("star_$key", false)) }
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf(prefs.getString("note_$key", "").orEmpty()) }
     var writing by remember { mutableStateOf(false) }
-    val shared = "﴿$text﴾ [$title]"
+    val ayahText = "﴿$text﴾ [$source]"
+    // الآية ثم تفسيرها ثم المصدر
+    fun withTafsir(send: (String) -> Unit) {
+        if (busy) return
+        busy = true
+        scope.launch {
+            val tafsir = tafsirForCopy(context, key)
+            if (tafsir == null) Toast.makeText(context, "تعذر جلب التفسير، اتصل بالإنترنت أو حمّله أولًا", Toast.LENGTH_LONG).show()
+            send(if (tafsir == null) ayahText else "$ayahText\n$tafsir")
+            busy = false
+            close()
+        }
+    }
 
     ModalBottomSheet(onDismissRequest = close) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                IconButton({ starred = !starred; prefs.edit().putBoolean("star_$key", starred).apply() }) {
-                    Icon(if (starred) Icons.Rounded.Star else Icons.Rounded.StarBorder, "تمييز بنجمة")
-                }
                 IconButton({
-                    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, shared)
-                    context.startActivity(Intent.createChooser(send, "مشاركة الآية"))
+                    withTafsir { shared ->
+                        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, shared)
+                        context.startActivity(Intent.createChooser(send, "مشاركة الآية"))
+                    }
                 }) { Icon(Icons.Rounded.Share, "مشاركة") }
             }
             SheetRow(Icons.Rounded.Bookmark, if (bookmarked) "إزالة الفاصل" else "ضع فاصلًا هنا", onBookmark)
-            SheetRow(Icons.Rounded.ContentCopy, "نسخ الآية") {
-                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                clipboard.setPrimaryClip(ClipData.newPlainText(title, shared))
-                close()
+            SheetRow(Icons.Rounded.ContentCopy, if (busy) "جارٍ تجهيز التفسير…" else "نسخ الآية") {
+                withTafsir { shared ->
+                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    clipboard.setPrimaryClip(ClipData.newPlainText(title, shared))
+                }
             }
             SheetRow(Icons.Rounded.PlayArrow, "التلاوة (قريبًا)") {}
             SheetRow(Icons.Rounded.MenuBook, "التفسير ومعاني الكلمات", onTafsir)
             SheetRow(Icons.Rounded.Edit, "الملاحظات") { writing = !writing }
             if (writing) {
                 OutlinedTextField(
-                    note, { note = it; prefs.edit().putString("note_$key", it).apply() },
+                    note, { note = it; prefs.edit().putString("note_$key", it).putLong("notetime_$key", System.currentTimeMillis()).apply() },
                     Modifier.fillMaxWidth(), label = { Text("ملاحظتك على الآية") }
                 )
             }

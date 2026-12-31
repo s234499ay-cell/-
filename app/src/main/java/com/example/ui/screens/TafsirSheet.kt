@@ -1,6 +1,10 @@
 package com.example.ui.screens
 
+import android.content.Context
 import android.graphics.Typeface
+import androidx.activity.compose.BackHandler
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyColumn
@@ -40,6 +44,8 @@ import org.json.JSONObject
 
 private const val BASE = "https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@v1.2.3/tafsir"
 
+private const val NO_TAFSIR = "لا يوجد تفسير مستقل لهذه الآية في هذا الكتاب، قد يكون مشروحًا مع آية مجاورة."
+
 private val editions = listOf(
     "ar-tafsir-al-mukhtasar" to "المختصر",
     "ar-tafsir-muyassar" to "الميسر",
@@ -57,6 +63,45 @@ private fun ayahsOf(body: String): JSONArray =
     if (body.trimStart().startsWith("[")) JSONArray(body) else JSONObject(body).getJSONArray("ayahs")
 
 // ينزّل سور التفسير كلها؛ يستمر حتى لو أُغلقت النافذة، ويكمل من حيث توقف
+private fun fetch(folder: File, edition: String, surah: Int) {
+    val file = surahFile(folder, edition, surah)
+    if (file.exists()) return
+    val connection = URL("$BASE/$edition/$surah.json").openConnection() as HttpURLConnection
+    connection.connectTimeout = 15_000
+    connection.readTimeout = 60_000
+    // ملف مؤقت مستقل حتى لا يتعارض النسخ مع التنزيل الكامل
+    file.parentFile?.mkdirs()
+    val part = File.createTempFile("s$surah", ".part", file.parentFile)
+    try {
+        connection.inputStream.use { input -> part.outputStream().use { input.copyTo(it) } }
+        // لا نعتمد الملف إلا إذا قُرئ كاملًا
+        ayahsOf(part.readText())
+        check(part.renameTo(file))
+    } finally {
+        part.delete()
+        connection.disconnect()
+    }
+}
+
+// تفسير الآية ومصدره حسب الكتاب المختار، وإلا null
+suspend fun tafsirForCopy(context: Context, key: Int): String? = withContext(Dispatchers.IO) {
+    val prefs = context.getSharedPreferences("yaqeen_mushaf", 0)
+    val edition = prefs.getString("tafsir", editions[1].first)!!
+    val folder = File(context.filesDir, "tafsir")
+    runCatching {
+        fetch(folder, edition, key / 1000)
+        val text = loadTafsir(folder, edition, key / 1000, key % 1000)
+        if (text == NO_TAFSIR) null else {
+            val label = when (edition) {
+                "ar-tafsir-al-mukhtasar" -> "المختصر في التفسير"
+                "ar-tafsir-muyassar" -> "التفسير الميسر"
+                else -> "تفسير " + editions.first { it.first == edition }.second
+            }
+            "$text\n- $label"
+        }
+    }.getOrNull()
+}
+
 private object TafsirDownloader {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     val progress = mutableStateMapOf<String, Int>()
@@ -69,22 +114,7 @@ private object TafsirDownloader {
         scope.launch {
             try {
                 for (surah in 1..114) {
-                    val file = surahFile(folder, edition, surah)
-                    if (!file.exists()) {
-                        val connection = URL("$BASE/$edition/$surah.json").openConnection() as HttpURLConnection
-                        connection.connectTimeout = 15_000
-                        connection.readTimeout = 60_000
-                        val part = File(file.path + ".part")
-                        try {
-                            part.parentFile?.mkdirs()
-                            connection.inputStream.use { input -> part.outputStream().use { input.copyTo(it) } }
-                        } finally {
-                            connection.disconnect()
-                        }
-                        // لا نعتمد الملف إلا إذا قُرئ كاملًا
-                        ayahsOf(part.readText())
-                        check(part.renameTo(file))
-                    }
+                    fetch(folder, edition, surah)
                     progress[edition] = surah
                 }
             } catch (e: Exception) {
@@ -105,12 +135,12 @@ private fun loadTafsir(folder: File, edition: String, surah: Int, ayah: Int): St
             return Html.fromHtml(html, Html.FROM_HTML_MODE_LEGACY).toString().trim()
         }
     }
-    return "لا يوجد تفسير مستقل لهذه الآية في هذا الكتاب، قد يكون مشروحًا مع آية مجاورة."
+    return NO_TAFSIR
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TafsirSheet(
+fun TafsirPage(
     startKey: Int, names: List<String>, keysOf: (Int) -> List<Int>, pageOf: (Int) -> Int,
     juzOf: (Int) -> Int, textOf: (Int) -> String, close: () -> Unit
 ) {
@@ -143,8 +173,13 @@ fun TafsirSheet(
         }
     }
 
-    ModalBottomSheet(onDismissRequest = close) {
-        Column(Modifier.fillMaxWidth().fillMaxHeight(0.95f).padding(horizontal = 16.dp)) {
+    BackHandler(onBack = close)
+    Surface(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(close) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "رجوع للمصحف") }
+                Text("التفسير", style = MaterialTheme.typography.titleLarge)
+            }
             Row(
                 Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
