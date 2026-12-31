@@ -36,12 +36,14 @@ private fun list(a: JSONArray?) = if (a == null) emptyList() else List(a.length(
 
 private fun loadHisn(context: Context): List<Chapter> {
     val file = File(context.filesDir, "hisn.json")
-    val body = if (file.exists()) file.readText() else URL(HISN).openConnection().run {
+    // النسخة المرفقة مع التطبيق أولًا، فتعمل بدون إنترنت
+    val bundled = runCatching { context.assets.open("hisn.json").bufferedReader().use { it.readText() } }.getOrNull()
+    val body = bundled ?: if (file.exists()) file.readText() else URL(HISN).openConnection().run {
         connectTimeout = 15_000
         readTimeout = 30_000
         getInputStream().bufferedReader().use { it.readText() }
     }
-    val root = JSONObject(body)
+    val root = JSONObject(body.removePrefix("\uFEFF"))
     val chapters = root.keys().asSequence().mapNotNull { title ->
         root.optJSONObject(title)?.let { Chapter(title, list(it.optJSONArray("text")), list(it.optJSONArray("footnote"))) }
     }.filter { it.texts.isNotEmpty() }.toList()
