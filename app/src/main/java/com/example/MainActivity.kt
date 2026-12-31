@@ -102,6 +102,7 @@ import com.example.ui.screens.ProfileScreen
 import com.example.ui.screens.QiblaScreen
 import com.example.ui.screens.QuranHubScreen
 import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.NotificationsScreen
 import com.example.ui.theme.LocalReduceMotion
 import com.example.ui.theme.YaqeenTheme
 import com.google.firebase.Firebase
@@ -576,11 +577,18 @@ private fun YaqeenMainShell(
             composable(AppSection.SETTINGS.route) {
                 SettingsScreen(
                     themeMode = themeMode,
-                    notificationPrefs = notificationPrefs,
                     selectedCity = selectedCity,
                     onNavigateHome = ::navigateHome,
                     onLanguageSelected = vm::setLanguage,
                     onThemeModeSelected = vm::setThemeMode,
+                    onOpen = ::navigateToSection
+                )
+            }
+
+            composable(AppSection.NOTIFICATIONS.route) {
+                NotificationsScreen(
+                    notificationPrefs = notificationPrefs,
+                    onBack = { navController.popBackStack() },
                     onUpdateNotificationPrefs = vm::updateNotificationPrefs
                 )
             }

@@ -1,6 +1,15 @@
 package com.example.ui.screens
 
+import android.content.Intent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import com.example.HadithActivity
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -16,47 +25,41 @@ import com.example.ui.theme.LocalYaqeenColors
 @Composable
 fun MoreScreen(title: String, onOpen: (AppSection) -> Unit) {
     val strings = LocalAppStrings.current
-    val items = listOf(
-        Triple(AppSection.PRAYER_RULINGS, strings.navPrayerRulings, Icons.Rounded.Mosque),
-        Triple(AppSection.PROFILE, strings.navProfile, Icons.Rounded.Person),
-        Triple(AppSection.SETTINGS, strings.navSettings, Icons.Rounded.Settings),
-        Triple(AppSection.ABOUT, strings.navAbout, Icons.Rounded.Info)
+    val context = LocalContext.current
+    val tiles = listOf<Triple<String, ImageVector, () -> Unit>>(
+        Triple("الحديث الشريف", Icons.Rounded.AutoStories) {
+            context.startActivity(Intent(context, HadithActivity::class.java))
+        },
+        Triple(strings.navPrayerRulings, Icons.Rounded.Mosque) { onOpen(AppSection.PRAYER_RULINGS) },
+        Triple(strings.navSettings, Icons.Rounded.Settings) { onOpen(AppSection.SETTINGS) }
     )
+    val gold = LocalYaqeenColors.current.gold
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onBackground
-        )
-        val context = androidx.compose.ui.platform.LocalContext.current
-        YaqeenSectionCard(
-            onClick = { context.startActivity(android.content.Intent(context, com.example.HadithActivity::class.java)) },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.AutoStories, contentDescription = null, tint = LocalYaqeenColors.current.gold)
-                Spacer(Modifier.width(14.dp))
-                Text("الحديث الشريف", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-            }
-        }
-        items.forEach { (section, label, icon) ->
-            YaqeenSectionCard(onClick = { onOpen(section) }, modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(18.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(icon, contentDescription = null, tint = LocalYaqeenColors.current.gold)
-                    Spacer(Modifier.width(14.dp))
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+        Text(title, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground)
+        tiles.chunked(2).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEach { (label, icon, open) ->
+                    YaqeenSectionCard(onClick = open, modifier = Modifier.weight(1f).aspectRatio(1f)) {
+                        Column(
+                            Modifier.fillMaxSize().padding(12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Box(
+                                Modifier.size(68.dp).background(gold.copy(alpha = 0.16f), CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) { Icon(icon, null, Modifier.size(34.dp), tint = gold) }
+                            Spacer(Modifier.height(12.dp))
+                            Text(label, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
                 }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }

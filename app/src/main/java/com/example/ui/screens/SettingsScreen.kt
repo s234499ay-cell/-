@@ -4,6 +4,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -20,17 +21,14 @@ import com.example.ui.theme.*
 @Composable
 fun SettingsScreen(
     themeMode: ThemeMode,
-    notificationPrefs: NotificationPreferences,
     selectedCity: CityOption,
     onNavigateHome: () -> Unit,
     onLanguageSelected: (AppLanguage) -> Unit,
     onThemeModeSelected: (ThemeMode) -> Unit,
-    onUpdateNotificationPrefs: ((NotificationPreferences) -> NotificationPreferences) -> Unit
+    onOpen: (AppSection) -> Unit
 ) {
     val context = LocalContext.current
     val skin = SkinStore.key(context)
-    fun update(change: (NotificationPreferences) -> NotificationPreferences) = onUpdateNotificationPrefs(change)
-
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -81,7 +79,29 @@ fun SettingsScreen(
             Text("لتغيير الموقع افتح تبويب القبلة واضغط «موقعي»", style = MaterialTheme.typography.bodySmall)
         }
 
-        Group("الإشعارات") {
+        Link(Icons.Rounded.Person, "الحساب الشخصي") { onOpen(AppSection.PROFILE) }
+        Link(Icons.Rounded.Info, "عن التطبيق") { onOpen(AppSection.ABOUT) }
+    }
+}
+
+@Composable
+fun NotificationsScreen(
+    notificationPrefs: NotificationPreferences,
+    onBack: () -> Unit,
+    onUpdateNotificationPrefs: ((NotificationPreferences) -> NotificationPreferences) -> Unit
+) {
+    fun update(change: (NotificationPreferences) -> NotificationPreferences) = onUpdateNotificationPrefs(change)
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "رجوع") }
+            Text("الإشعارات", style = MaterialTheme.typography.headlineSmall)
+        }
+
+        Group("التنبيهات") {
             val p = notificationPrefs
             Toggle(Icons.Rounded.PushPin, "الإشعار الدائم", p.persistentEnabled) { v -> update { it.copy(persistentEnabled = v) } }
             Toggle(Icons.Rounded.Notifications, "الأذان", p.adhanEnabled) { v -> update { it.copy(adhanEnabled = v) } }
@@ -94,6 +114,17 @@ fun SettingsScreen(
             Minutes(listOf(15, 30, 60, 120), p.salawatIntervalMinutes) { v -> update { it.copy(salawatIntervalMinutes = v) } }
             Toggle(Icons.Rounded.WbSunny, "أذكار الصباح والمساء", p.adhkarMorningEveningEnabled) { v -> update { it.copy(adhkarMorningEveningEnabled = v) } }
             Toggle(Icons.Rounded.MenuBook, "أذكار بعد الصلاة", p.adhkarPostPrayerEnabled) { v -> update { it.copy(adhkarPostPrayerEnabled = v) } }
+        }
+    }
+}
+
+@Composable
+private fun Link(icon: ImageVector, label: String, onClick: () -> Unit) {
+    YaqeenSectionCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, tint = LocalYaqeenColors.current.gold)
+            Spacer(Modifier.width(12.dp))
+            Text(label)
         }
     }
 }

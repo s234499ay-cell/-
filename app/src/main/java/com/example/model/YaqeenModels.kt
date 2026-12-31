@@ -39,6 +39,7 @@ enum class AppSection(val route: String) {
     PRAYER_RULINGS("prayer_rulings"),
     QIBLA("qibla"),
     SETTINGS("settings"),
+    NOTIFICATIONS("notifications"),
     PROFILE("profile"),
     EDIT_PROFILE("edit_profile"),
     ABOUT("about"),

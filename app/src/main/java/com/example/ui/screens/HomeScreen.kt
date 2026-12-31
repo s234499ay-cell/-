@@ -184,6 +184,9 @@ fun HomeScreen(
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { onNavigateSection(AppSection.NOTIFICATIONS) }) {
+                        Icon(Icons.Rounded.Notifications, "الإشعارات", tint = MaterialTheme.colorScheme.primary)
+                    }
                     IconButton(
                         onClick = { onNavigateSection(AppSection.SETTINGS) },
                         modifier = Modifier.testTag("home_settings")
