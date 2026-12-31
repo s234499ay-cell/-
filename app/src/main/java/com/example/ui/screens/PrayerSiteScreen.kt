@@ -116,17 +116,27 @@ fun PrayerSiteScreen(onNavigateHome: () -> Unit) {
                                 val word = group.getString("word")
                                 val lines = group.memoLines()
                                 if (lines.isEmpty()) {
-                                    item { Muted(word) }
+                                    if (word.contains("زائدة")) {
+                                        item { Chip(word.substringBefore(":"), Accents[1]) }
+                                        item { WideBox(word.substringAfter(": ")) }
+                                    } else {
+                                        item { WideBox(word) }
+                                    }
                                 } else {
                                     val accent = Accents[color++ % Accents.size]
-                                    val tiles = lines.filterNot { isExtra(it) }.map { tileOf(it, details) }
-                                    item { Chip(word.ifEmpty { tiles.joinToString(" ") { it.letter } }, accent) }
-                                    val columns = if (tiles.any { it.title.length > 24 }) 1 else 3
-                                    items(tiles.chunked(columns)) { TileRow(it, columns, accent) }
-                                    lines.filter { isExtra(it) }.forEach { item { Muted(it) } }
+                                    // الأسطر كلها بترتيب الترميز، والزائد في آخر المجموعة يأخذ سطرًا كاملًا
+                                    val last = lines.takeLastWhile { isExtra(it) }
+                                    val main = lines.dropLast(last.size).map { tileOf(it, details) }
+                                    val letters = lines.filterNot { isExtra(it) }.map { tileOf(it, details).letter }
+                                    item { Chip(word.ifEmpty { letters.joinToString(" ") }, accent) }
+                                    val columns = if (main.size == 1 || main.any { it.title.length > 24 }) 1 else 3
+                                    items(main.chunked(columns)) { TileRow(it, columns, accent) }
+                                    last.forEach { line ->
+                                        item { TileRow(listOf(tileOf(line, details)), 1, accent) }
+                                    }
                                 }
                             }
-                            item { Muted(memo.getString("credit") + if (open == "conditions") "\nتنفيذ الفكرة: أنس قاري" else "") }
+                            item { Credit(memo.getString("credit")) }
                         } else {
                             val groups = node.optJSONArray("groups")?.all()?.map { it as JSONObject }
                                 ?: listOf(node)
@@ -188,11 +198,37 @@ private fun tileOf(line: String, details: List<JSONObject>): Tile {
 }
 
 @Composable
-private fun Muted(text: String) {
+private fun WideBox(text: String) {
+    val shape = RoundedCornerShape(18.dp)
     Text(
-        text, Modifier.fillMaxWidth(), color = LocalYaqeenColors.current.gold,
-        textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall
+        text,
+        Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Velvet, Navy)), shape)
+            .border(1.dp, Champagne.copy(alpha = 0.6f), shape).padding(16.dp),
+        color = Color.White, textAlign = TextAlign.Center
     )
+}
+
+// صاحب الترميز في بطاقة بارزة
+@Composable
+private fun Credit(credit: String) {
+    val shape = RoundedCornerShape(20.dp)
+    Row(
+        Modifier.fillMaxWidth().padding(top = 8.dp)
+            .background(Brush.horizontalGradient(listOf(Navy, Velvet)), shape)
+            .border(2.dp, Champagne, shape).padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(46.dp).background(Champagne, CircleShape), Alignment.Center) {
+            Icon(Icons.Outlined.Edit, null, tint = Navy)
+        }
+        Column(Modifier.padding(start = 14.dp)) {
+            Text("ترميز", color = Champagne, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                credit.substringAfter(": "), color = Color.White,
+                style = MaterialTheme.typography.titleLarge
+            )
+        }
+    }
 }
 
 // عنوان المجموعة يتوسط خطين
