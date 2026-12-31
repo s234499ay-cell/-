@@ -34,7 +34,6 @@ class YaqeenFirestoreRepository(
     private val auth: FirebaseAuth = Firebase.auth
 ) {
     companion object {
-        const val BOOTSTRAP_OWNER_EMAIL = "s234499at@gmail.com"
     }
 
     private fun requireUserId(): String =
@@ -44,51 +43,8 @@ class YaqeenFirestoreRepository(
     private fun newDocId(prefix: String): String =
         "${prefix}_${UUID.randomUUID().toString().replace("-", "").take(16)}"
 
-    /**
-     * Server-backed Owner verification (§4):
-     * Never grants privileges solely from displayed UI email. Verifies stored administrative role
-     * record in `/admins/{uid}` (or Firebase ID token custom claims), and atomically registers
-     * `/admins/{uid}` on first verified bootstrap owner sign-in under `firestore.rules`.
-     */
-    suspend fun checkIsOwner(): Boolean {
-        val user = auth.currentUser ?: return false
-        try {
-            val adminRef = db.collection("admins").document(user.uid)
-            val adminDoc = adminRef.get().await()
-            if (adminDoc.exists() &&
-                adminDoc.getString("role") == "owner" &&
-                adminDoc.getString("status") == "active"
-            ) {
-                return true
-            }
-            val tokenClaims = user.getIdToken(false).await().claims
-            if (tokenClaims["role"] == "owner" || tokenClaims["admin"] == true) {
-                return true
-            }
-            if (user.email.equals(BOOTSTRAP_OWNER_EMAIL, ignoreCase = true) && user.isEmailVerified) {
-                if (!adminDoc.exists()) {
-                    adminRef.set(
-                        mapOf(
-                            "userId" to user.uid,
-                            "role" to "owner",
-                            "status" to "active",
-                            "createdAt" to FieldValue.serverTimestamp(),
-                            "updatedAt" to FieldValue.serverTimestamp()
-                        )
-                    ).await()
-                }
-                val verified = adminRef.get().await()
-                return verified.exists() &&
-                    verified.getString("role") == "owner" &&
-                    verified.getString("status") == "active"
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            return false
-        }
-        return false
-    }
+    // لا يوجد مالك في التطبيق
+    suspend fun checkIsOwner(): Boolean = false
 
     suspend fun ensureUserProfile(
         uid: String,
