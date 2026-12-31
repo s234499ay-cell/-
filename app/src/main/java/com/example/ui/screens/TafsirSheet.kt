@@ -71,7 +71,7 @@ private fun fetch(folder: File, edition: String, surah: Int) {
     connection.readTimeout = 60_000
     // ملف مؤقت مستقل حتى لا يتعارض النسخ مع التنزيل الكامل
     file.parentFile?.mkdirs()
-    val part = File.createTempFile("s$surah", ".part", file.parentFile)
+    val part = File.createTempFile("surah$surah", ".part", file.parentFile)
     try {
         connection.inputStream.use { input -> part.outputStream().use { input.copyTo(it) } }
         // لا نعتمد الملف إلا إذا قُرئ كاملًا
