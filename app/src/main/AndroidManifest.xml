@@ -41,6 +41,10 @@
         </activity>
 
         <activity
+            android:name=".HadithActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".MushafActivity"
             android:exported="false" />
 

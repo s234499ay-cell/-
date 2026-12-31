@@ -32,6 +32,17 @@ fun MoreScreen(title: String, onOpen: (AppSection) -> Unit) {
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onBackground
         )
+        val context = androidx.compose.ui.platform.LocalContext.current
+        YaqeenSectionCard(
+            onClick = { context.startActivity(android.content.Intent(context, com.example.HadithActivity::class.java)) },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.AutoStories, contentDescription = null, tint = LocalYaqeenColors.current.gold)
+                Spacer(Modifier.width(14.dp))
+                Text("الحديث الشريف", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+            }
+        }
         items.forEach { (section, label, icon) ->
             YaqeenSectionCard(onClick = { onOpen(section) }, modifier = Modifier.fillMaxWidth()) {
                 Row(
