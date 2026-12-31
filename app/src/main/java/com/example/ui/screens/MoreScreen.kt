@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import android.content.Intent
+import androidx.compose.runtime.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -13,7 +14,6 @@ import com.example.HadithActivity
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -26,12 +26,18 @@ import com.example.ui.theme.LocalYaqeenColors
 fun MoreScreen(title: String, onOpen: (AppSection) -> Unit) {
     val strings = LocalAppStrings.current
     val context = LocalContext.current
+    var section by remember { mutableStateOf<String?>(null) }
+    section?.let { KnowledgeDialog(it) { section = null } }
     val tiles = listOf<Triple<String, ImageVector, () -> Unit>>(
         Triple("الحديث الشريف", Icons.Rounded.AutoStories) {
             context.startActivity(Intent(context, HadithActivity::class.java))
         },
         Triple(strings.navPrayerRulings, Icons.Rounded.Mosque) { onOpen(AppSection.PRAYER_RULINGS) },
-        Triple(strings.navSettings, Icons.Rounded.Settings) { onOpen(AppSection.SETTINGS) }
+        Triple(strings.navSettings, Icons.Rounded.Settings) { onOpen(AppSection.SETTINGS) },
+        Triple("معرفة الله عز وجل", Icons.Rounded.AutoAwesome) { section = "allah" },
+        Triple("معرفة رسول الله ﷺ", Icons.Rounded.Favorite) { section = "nabi" },
+        Triple("معاني الأسماء الحسنى", Icons.Rounded.MenuBook) { section = "names" },
+        Triple("الأربعون القدسية", Icons.Rounded.FormatQuote) { section = "qudsi" }
     )
     val gold = LocalYaqeenColors.current.gold
 
