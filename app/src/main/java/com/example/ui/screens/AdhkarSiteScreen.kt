@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
 import android.content.Context
+import android.graphics.Typeface
+import androidx.compose.ui.text.font.FontFamily
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -87,6 +89,7 @@ private fun DhikrList(node: JSONObject) {
     var variant by rememberSaveable { mutableStateOf(variants.firstOrNull()?.getString("key") ?: "") }
     var version by remember { mutableIntStateOf(0) }
     val plain = node.optBoolean("plain")
+    val quranFont = remember { FontFamily(Typeface.createFromAsset(context.assets, "fonts/KFGQPC Hafs V30.ttf")) }
     val items = node.optJSONArray("items").objects().withIndex().filter { it.value.visibleIn(variant) }
     // يتجدد العد كل يوم
     fun slot(index: Int) = "${LocalDate.now()}/${node.getString("id")}/$variant/$index"
@@ -124,7 +127,9 @@ private fun DhikrList(node: JSONObject) {
             YaqeenSectionCard(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(18.dp)) {
                     Text(
-                        item.getString("text"), fontSize = 19.sp, lineHeight = 36.sp,
+                        item.getString("text"), fontSize = if (item.optBoolean("quran")) 23.sp else 19.sp,
+                        lineHeight = if (item.optBoolean("quran")) 46.sp else 36.sp,
+                        fontFamily = if (item.optBoolean("quran")) quranFont else null,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     listOf("source", "note").filter { item.optString(it).isNotEmpty() }.forEach {
