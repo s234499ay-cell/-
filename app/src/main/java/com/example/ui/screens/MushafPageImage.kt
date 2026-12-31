@@ -123,23 +123,37 @@ fun MushafPageImage(
         val image = bitmap ?: return@Canvas
         val at = place(size.width, size.height, image)
         val index = keys.indexOf(selected)
+        // صف الإطار من وسطه، حتى لا ينزاح عن اسم السورة بمقدار المسافة بين سطرين
+        val headRows = heads.map { line((it.first + it.second) / 2) }
         if (index >= 0) {
             val end = marks[index]
-            val start = if (index > 0) marks[index - 1] else 1f to 0f
-            for (row in line(start.second)..line(end.second)) {
-                val right = if (row == line(start.second)) start.first else 1f
-                val left = if (row == line(end.second)) end.first else 0f
-                if (right > left) drawRect(
-                    accent.copy(alpha = 0.22f),
+            var start = if (index > 0) marks[index - 1] else 1f to 0f
+            var first = line(start.second)
+            var from = if (index > 0) start.first - MARK_HALF else 1f
+            // أول آية في السورة: لا يظلل اسم السورة ولا البسملة
+            if (selected % 1000 == 1) {
+                val surah = selected / 1000
+                val head = headRows.filter { it <= line(end.second) }.maxOrNull()
+                val basmala = if (surah != 1 && surah != 9) 1 else 0
+                first = if (head != null) head + 1 + basmala
+                else if (index == 0) basmala else first + 1 + basmala
+                from = 1f
+            }
+            for (row in first..line(end.second)) {
+                if (row in headRows) continue
+                val right = if (row == first) from else 1f
+                val left = if (row == line(end.second)) (end.first - MARK_HALF).coerceAtLeast(0f) else 0f
+                if (right - left > 0.03f) drawRect(
+                    accent.copy(alpha = 0.25f),
                     Offset(at.left + left * at.width, at.y(cuts[row]) - at.gap / 2),
                     Size((right - left) * at.width, (cuts[row + 1] - cuts[row]) * at.height + at.gap)
                 )
             }
         }
-        heads.forEach { (a, b) ->
+        heads.forEachIndexed { n, (a, b) ->
             drawImage(
                 banner,
-                dstOffset = IntOffset(at.left.roundToInt(), at.y(a).roundToInt()),
+                dstOffset = IntOffset(at.left.roundToInt(), (at.top + a * at.height + headRows[n] * at.gap).roundToInt()),
                 dstSize = IntSize(at.width.roundToInt(), ((b - a) * at.height).roundToInt())
             )
         }
@@ -168,6 +182,9 @@ fun MushafPageImage(
         }
     }
 }
+
+// نصف عرض وردة الآية نسبة لعرض الصفحة
+private const val MARK_HALF = 0.034f
 
 private fun linePad(height: Int, lines: Int) = (height / lines * 0.7f).toInt()
 

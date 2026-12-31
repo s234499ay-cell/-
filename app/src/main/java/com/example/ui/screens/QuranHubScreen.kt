@@ -4,7 +4,16 @@ import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.GenericShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -18,8 +27,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.MushafActivity
-import com.example.ui.components.YaqeenSectionCard
-import com.example.ui.theme.LocalYaqeenColors
+import com.example.ui.theme.yaqeenOrnament
 
 // قائمة المصاحف
 @Composable
@@ -42,20 +50,17 @@ fun QuranHubScreen() {
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        item { Mihrab(last) { open(false) } }
         item {
-            Text(
-                "القرآن الكريم", Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-        }
-        item { HubCard(Icons.Rounded.MenuBook, "قراءة المصحف", "الصفحة $last") { open(false) } }
-        item { HubCard(Icons.Rounded.NightsStay, "مصحف القيام", "تمريرة واحدة متصلة • الصفحة $lastQiyam") { open(true) } }
-        item {
-            HubCard(Icons.Rounded.Star, "آياتي المختارة", "${starred.size} آية مميزة بنجمة") { showStarred = !showStarred }
+            Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Door(Icons.Rounded.NightsStay, "مصحف القيام", "صفحة $lastQiyam", Modifier.weight(1f)) { open(true) }
+                Door(Icons.Rounded.Star, "آياتي المختارة", "${starred.size} آية", Modifier.weight(1f)) {
+                    showStarred = !showStarred
+                }
+            }
         }
         if (showStarred) {
             if (starred.isEmpty()) item { Text("اضغط مطولًا على آية ثم اضغط النجمة") }
@@ -66,16 +71,71 @@ fun QuranHubScreen() {
     }
 }
 
+private val Night = Color(0xFF1C2436)
+private val Velvet = Color(0xFF46516B)
+private val Gold = Color(0xFFD9C29A)
+
+// قوس محراب
+private val Arch = GenericShape { size, _ ->
+    val w = size.width
+    val h = size.height
+    val shoulder = w * 0.42f
+    moveTo(0f, h)
+    lineTo(0f, shoulder)
+    cubicTo(0f, shoulder * 0.4f, w * 0.34f, shoulder * 0.34f, w / 2, 0f)
+    cubicTo(w * 0.66f, shoulder * 0.34f, w, shoulder * 0.4f, w, shoulder)
+    lineTo(w, h)
+    close()
+}
+
+// البطاقة الرئيسية: متابعة القراءة مع تقدم الختمة
 @Composable
-private fun HubCard(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
-    YaqeenSectionCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, null, Modifier.size(34.dp), tint = LocalYaqeenColors.current.gold)
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = LocalYaqeenColors.current.secondaryText)
-            }
+private fun Mihrab(page: Int, onClick: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clip(Arch)
+            .background(Brush.verticalGradient(listOf(Velvet, Night)))
+            .yaqeenOrnament(Gold.copy(alpha = 0.12f))
+            .border(2.dp, Gold, Arch)
+            .clickable(onClick = onClick)
+            .padding(start = 28.dp, end = 28.dp, top = 96.dp, bottom = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text("القرآن الكريم", color = Gold, style = MaterialTheme.typography.headlineMedium)
+        Text(
+            "$page", Modifier.padding(top = 12.dp), color = Color.White,
+            style = MaterialTheme.typography.displayLarge
+        )
+        Text("من 604 صفحة", color = Color.White.copy(alpha = 0.7f))
+        LinearProgressIndicator(
+            progress = { page / 604f },
+            modifier = Modifier.fillMaxWidth().padding(vertical = 18.dp).height(6.dp).clip(CircleShape),
+            color = Gold, trackColor = Color.White.copy(alpha = 0.15f)
+        )
+        Text(
+            "متابعة القراءة",
+            Modifier.background(Gold, CircleShape).padding(horizontal = 36.dp, vertical = 10.dp),
+            color = Night, style = MaterialTheme.typography.titleMedium
+        )
+    }
+}
+
+@Composable
+private fun Door(icon: ImageVector, title: String, subtitle: String, modifier: Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(topStart = 70.dp, topEnd = 70.dp, bottomStart = 22.dp, bottomEnd = 22.dp)
+    Column(
+        modifier.fillMaxHeight().clip(shape)
+            .background(Brush.verticalGradient(listOf(Velvet, Night)))
+            .border(1.dp, Gold.copy(alpha = 0.6f), shape)
+            .clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 22.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(Modifier.size(58.dp).background(Gold, CircleShape), Alignment.Center) {
+            Icon(icon, null, Modifier.size(30.dp), tint = Night)
         }
+        Text(
+            title, Modifier.padding(top = 14.dp), color = Color.White,
+            textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium
+        )
+        Text(subtitle, color = Gold, style = MaterialTheme.typography.bodySmall)
     }
 }
