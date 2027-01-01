@@ -377,21 +377,13 @@ private fun YaqeenSplashScreen(
                 painter = androidx.compose.ui.res.painterResource(com.example.R.drawable.yaqeen_word),
                 contentDescription = "يقين",
                 colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(titleColor),
-                modifier = Modifier.height(110.dp)
-            )
-
-            Text(
-                text = "YAQEEN",
-                color = titleColor,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Medium,
-                textAlign = TextAlign.Center
+                modifier = Modifier.height(90.dp)
             )
 
             Spacer(modifier = Modifier.height(14.dp))
 
             Text(
-                text = "طمأنينةٌ ترافق يومك",
+                text = "ليطمئنَّ قلبك",
                 color = YaqeenGold,
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Medium,
