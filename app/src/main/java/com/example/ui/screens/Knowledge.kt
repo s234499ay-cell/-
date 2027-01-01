@@ -59,7 +59,7 @@ fun KnowledgeScreen(id: String, onClose: () -> Unit) {
                     if (data == null) Text("تعذر فتح المحتوى") else {
                         val all = data.second
                         val tajweed = id == "tajweed"
-                        Text(if (part >= 0) parts[part] else data.first, style = MaterialTheme.typography.headlineSmall)
+                        Text(data.first, style = MaterialTheme.typography.headlineSmall)
                         // كل قسم يبدأ بعنصر فيه "h"
                         val starts = all.indices.filter { all[it].has("h") }
                         val shown = if (part >= 0) all.subList(starts[part], starts.getOrElse(part + 1) { all.size }) else all
@@ -71,7 +71,7 @@ fun KnowledgeScreen(id: String, onClose: () -> Unit) {
                                             style = MaterialTheme.typography.titleMedium)
                                     }
                                 }
-                                else items(shown) { x -> KnowledgeItem(x, quranFont, showHeader = !tajweed) }
+                                else items(shown) { x -> KnowledgeItem(x, quranFont) }
                             }
                         }
                     }
@@ -81,10 +81,10 @@ fun KnowledgeScreen(id: String, onClose: () -> Unit) {
 }
 
 @Composable
-private fun KnowledgeItem(x: JSONObject, quranFont: FontFamily, showHeader: Boolean) {
+private fun KnowledgeItem(x: JSONObject, quranFont: FontFamily) {
     val gold = LocalYaqeenColors.current.gold
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (showHeader && x.has("h")) Box(
+        if (x.has("h")) Box(
             Modifier.fillMaxWidth().padding(top = 8.dp)
                 .background(Brush.horizontalGradient(listOf(gold.copy(alpha = 0.35f), gold.copy(alpha = 0.08f))), RoundedCornerShape(18.dp))
                 .padding(vertical = 14.dp),
