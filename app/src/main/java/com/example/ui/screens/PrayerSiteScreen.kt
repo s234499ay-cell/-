@@ -292,7 +292,6 @@ private fun TileRow(tiles: List<Tile>, columns: Int, accent: Color) {
                     }
                 }
             }
-            repeat(columns - tiles.size) { Spacer(Modifier.weight(1f)) }
         }
         val open = tiles.getOrNull(selected)
         AnimatedVisibility(open?.detail != null) {
@@ -349,6 +348,59 @@ private fun Phrase(memo: JSONObject, groups: List<JSONObject>) {
                 memo.getString("meaning"), Modifier.padding(top = 8.dp), color = Color.White,
                 textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall
             )
+        }
+    }
+}
+
+@Composable
+fun AdhanScreen(onClose: () -> Unit) {
+    val context = LocalContext.current
+    val tree = remember {
+        JSONArray(context.assets.open("adhan.json").bufferedReader().use { it.readText() }).all().map { it as JSONObject }
+    }
+    var open by rememberSaveable { mutableStateOf(-1) }
+    val node = tree.getOrNull(open)
+    val back = { if (open < 0) onClose() else open = -1 }
+    BackHandler(onBack = back)
+
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        Surface(Modifier.fillMaxSize()) {
+            Column(Modifier.systemBarsPadding().padding(horizontal = 16.dp)) {
+                TextButton(onClick = back) { Text("رجوع") }
+                Box(
+                    Modifier.fillMaxWidth()
+                        .background(Brush.horizontalGradient(listOf(Navy, Velvet)), RoundedCornerShape(20.dp))
+                        .yaqeenOrnament(Champagne.copy(alpha = 0.18f)).padding(24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(node?.getString("title") ?: "الأذان والإقامة", color = Color.White,
+                        style = MaterialTheme.typography.headlineSmall)
+                }
+                Spacer(Modifier.height(12.dp))
+                key(open) {
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
+                        if (node == null) itemsIndexed(tree) { i, child ->
+                            YaqeenSectionCard(onClick = { open = i }, modifier = Modifier.fillMaxWidth()) {
+                                Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Badge(i + 1)
+                                    Text(child.getString("title"), Modifier.padding(start = 14.dp),
+                                        style = MaterialTheme.typography.titleMedium)
+                                }
+                            }
+                        } else node.getJSONArray("blocks").all().map { it as JSONObject }.forEachIndexed { b, block ->
+                            val accent = Accents[b % Accents.size]
+                            if (block.has("chip")) item { Chip(block.getString("chip"), accent) }
+                            val columns = block.optInt("columns", 1)
+                            val tiles = block.optJSONArray("tiles").all().map {
+                                val t = it as JSONArray
+                                Tile(t.getString(0), t.getString(1), t.optString(2))
+                            }
+                            items(tiles.chunked(columns)) { TileRow(it, columns, accent) }
+                            if (block.has("box")) item { WideBox(block.getString("box")) }
+                        }
+                    }
+                }
+            }
         }
     }
 }

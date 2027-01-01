@@ -28,6 +28,10 @@ import org.json.JSONObject
 
 @Composable
 fun KnowledgeScreen(id: String, onClose: () -> Unit) {
+    if (id == "adhan") {
+        AdhanScreen(onClose)
+        return
+    }
     val context = LocalContext.current
     val data = remember(id) {
         runCatching {
