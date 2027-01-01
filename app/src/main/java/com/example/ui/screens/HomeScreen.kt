@@ -169,14 +169,14 @@ fun HomeScreen(
                     }
                     Spacer(Modifier.width(11.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                        Text(
-                            text = "يقين",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            fontWeight = FontWeight.Bold
+                        androidx.compose.foundation.Image(
+                            painter = androidx.compose.ui.res.painterResource(com.example.R.drawable.yaqeen_word),
+                            contentDescription = "يقين",
+                            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(MaterialTheme.colorScheme.onBackground),
+                            modifier = Modifier.height(40.dp)
                         )
                         Text(
-                            text = "نور يهدي به الله يومك",
+                            text = "طمأنينةٌ ترافق يومك",
                             style = MaterialTheme.typography.labelSmall,
                             color = yaqeenColors.secondaryText
                         )
@@ -710,14 +710,14 @@ fun HomeScreen(
                     .padding(top = 8.dp, bottom = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(
-                    text = "يقين",
-                    color = MaterialTheme.colorScheme.primary,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                androidx.compose.foundation.Image(
+                    painter = androidx.compose.ui.res.painterResource(com.example.R.drawable.yaqeen_word),
+                    contentDescription = "يقين",
+                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(MaterialTheme.colorScheme.primary),
+                    modifier = Modifier.height(44.dp)
                 )
                 Text(
-                    text = "نور يهدي به الله يومك",
+                    text = "طمأنينةٌ ترافق يومك",
                     color = yaqeenColors.secondaryText,
                     style = MaterialTheme.typography.labelSmall
                 )
