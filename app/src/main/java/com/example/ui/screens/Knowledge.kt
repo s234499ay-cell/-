@@ -28,6 +28,10 @@ import org.json.JSONObject
 
 @Composable
 fun KnowledgeScreen(id: String, onClose: () -> Unit) {
+    if (id == "tuhfa" || id == "jazari") {
+        MutunScreen(id, onClose)
+        return
+    }
     if (id == "adhan") {
         AdhanScreen(onClose)
         return
@@ -75,7 +79,15 @@ fun KnowledgeScreen(id: String, onClose: () -> Unit) {
                                             style = MaterialTheme.typography.titleMedium)
                                     }
                                 }
-                                else items(shown) { x -> KnowledgeItem(x, quranFont) }
+                                if (tajweed && part < 0) items(listOf("tuhfa" to "متن تحفة الأطفال", "jazari" to "متن الجزرية")) { (matn, label) ->
+                                    YaqeenSectionCard(onClick = {
+                                        context.startActivity(android.content.Intent(context, com.example.KnowledgeActivity::class.java).putExtra("id", matn))
+                                    }, modifier = Modifier.fillMaxWidth()) {
+                                        Text("📜  $label", Modifier.fillMaxWidth().padding(20.dp), color = LocalYaqeenColors.current.gold,
+                                            style = MaterialTheme.typography.titleMedium)
+                                    }
+                                }
+                                if (!(tajweed && part < 0)) items(shown) { x -> KnowledgeItem(x, quranFont) }
                             }
                         }
                     }
