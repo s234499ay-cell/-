@@ -1,7 +1,14 @@
 package com.example.ui.screens
 
 import android.graphics.Typeface
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -49,19 +56,53 @@ fun KnowledgeScreen(id: String, onClose: () -> Unit) {
                     if (data == null) Text("تعذر فتح المحتوى") else {
                         Text(data.first.first, style = MaterialTheme.typography.headlineSmall)
                         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
-                            if (data.second.isNotEmpty()) item { Text(data.second, style = MaterialTheme.typography.bodySmall, color = gold) }
-                            items(data.first.second) { x ->
-                                YaqeenSectionCard(modifier = Modifier.fillMaxWidth()) {
-                                    Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                                        Text(x.getString("t"), style = MaterialTheme.typography.titleMedium, color = gold)
-                                        Text(x.getString("b"), fontSize = 18.sp, lineHeight = 32.sp)
-                                        if (x.has("q")) Text(x.getString("q"), fontFamily = quranFont, fontSize = 21.sp, lineHeight = 44.sp)
-                                    }
-                                }
+                            items(data.first.second) { x -> KnowledgeItem(x, quranFont) }
+                            if (data.second.isNotEmpty()) item {
+                                HorizontalDivider(color = gold.copy(alpha = 0.4f))
+                                Text("المصدر\n" + data.second, Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodySmall, color = gold)
                             }
                         }
                     }
                 }
             }
         }
+}
+
+@Composable
+private fun KnowledgeItem(x: JSONObject, quranFont: FontFamily) {
+    val gold = LocalYaqeenColors.current.gold
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (x.has("h")) Box(
+            Modifier.fillMaxWidth().padding(top = 8.dp)
+                .background(Brush.horizontalGradient(listOf(gold.copy(alpha = 0.35f), gold.copy(alpha = 0.08f))), RoundedCornerShape(18.dp))
+                .padding(vertical = 14.dp),
+            contentAlignment = Alignment.Center
+        ) { Text("۞  " + x.getString("h") + "  ۞", style = MaterialTheme.typography.titleLarge, color = gold) }
+        YaqeenSectionCard(modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(width = 4.dp, height = 22.dp).background(gold, RoundedCornerShape(2.dp)))
+                    Spacer(Modifier.width(10.dp))
+                    Text(x.getString("t"), style = MaterialTheme.typography.titleMedium, color = gold)
+                }
+                if (x.getString("b").isNotEmpty()) Text(x.getString("b"), fontSize = 18.sp, lineHeight = 32.sp)
+                if (x.has("q")) Text(x.getString("q"), fontFamily = quranFont, fontSize = 21.sp, lineHeight = 44.sp)
+                x.optJSONArray("table")?.let { rows ->
+                    Column(Modifier.clip(RoundedCornerShape(12.dp)).border(1.dp, gold.copy(alpha = 0.4f), RoundedCornerShape(12.dp))) {
+                        for (r in 0 until rows.length()) {
+                            val cells = rows.getJSONArray(r)
+                            val shade = if (r == 0) 0.28f else if (r % 2 == 0) 0.10f else 0f
+                            Row(Modifier.fillMaxWidth().background(gold.copy(alpha = shade)).padding(vertical = 8.dp)) {
+                                for (c in 0 until cells.length()) Text(
+                                    cells.getString(c), Modifier.weight(1f).padding(horizontal = 4.dp),
+                                    textAlign = TextAlign.Center, fontSize = if (r == 0) 14.sp else 16.sp,
+                                    color = if (r == 0) gold else MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
