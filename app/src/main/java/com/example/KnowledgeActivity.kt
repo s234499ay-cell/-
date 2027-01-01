@@ -13,7 +13,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import com.example.data.PreferencesRepository
 import com.example.model.ThemeMode
 import com.example.ui.screens.KnowledgeScreen
-import com.example.ui.screens.TajweedPdfScreen
 import com.example.ui.theme.YaqeenTheme
 
 class KnowledgeActivity : ComponentActivity() {
@@ -26,7 +25,7 @@ class KnowledgeActivity : ComponentActivity() {
             YaqeenTheme(themeMode = themeMode) {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                     Surface { Box { val id = intent.getStringExtra("id") ?: "allah"
-                    if (id == "tajweed") TajweedPdfScreen(::finish) else KnowledgeScreen(id, ::finish) } }
+                    KnowledgeScreen(id, ::finish) } }
                 }
             }
         }
