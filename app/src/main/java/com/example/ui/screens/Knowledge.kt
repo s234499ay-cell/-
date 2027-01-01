@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
 import android.graphics.Typeface
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -41,25 +43,35 @@ fun KnowledgeScreen(id: String, onClose: () -> Unit) {
                 val a = section.getJSONArray("items")
                 section.getString("title") to List(a.length()) { a.getJSONObject(it) }
             }
-            val note = if (id == "qudsi") "المصدر: hadith-json (نقلًا عن sunnah.com)"
-            else root.getJSONObject(id).optString("note")
-            content to note
+            content
         }.getOrNull()
     }
     val quranFont = remember { FontFamily(Typeface.createFromAsset(context.assets, "fonts/KFGQPC Hafs V30.ttf")) }
-    val gold = LocalYaqeenColors.current.gold
+    var part by rememberSaveable { mutableStateOf(-1) }
+    val parts = listOf("مقدمات التلاوة", "النون الساكنة والتنوين", "الميم الساكنة والمشددتان",
+        "الإدغام ولام التعريف", "المد ولواحقه")
+    BackHandler(enabled = part >= 0) { part = -1 }
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             Surface(Modifier.fillMaxSize()) {
                 Column(Modifier.systemBarsPadding().padding(horizontal = 16.dp)) {
-                    TextButton(onClose) { Text("رجوع") }
+                    TextButton({ if (part >= 0) part = -1 else onClose() }) { Text("رجوع") }
                     if (data == null) Text("تعذر فتح المحتوى") else {
-                        Text(data.first.first, style = MaterialTheme.typography.headlineSmall)
-                        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
-                            items(data.first.second) { x -> KnowledgeItem(x, quranFont) }
-                            if (data.second.isNotEmpty()) item {
-                                HorizontalDivider(color = gold.copy(alpha = 0.4f))
-                                Text("المصدر\n" + data.second, Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodySmall, color = gold)
+                        val all = data.second
+                        val tajweed = id == "tajweed"
+                        Text(if (part >= 0) parts[part] else data.first, style = MaterialTheme.typography.headlineSmall)
+                        // كل قسم يبدأ بعنصر فيه "h"
+                        val starts = all.indices.filter { all[it].has("h") }
+                        val shown = if (part >= 0) all.subList(starts[part], starts.getOrElse(part + 1) { all.size }) else all
+                        key(part) {
+                            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
+                                if (tajweed && part < 0) items(parts.indices.toList()) { i ->
+                                    YaqeenSectionCard(onClick = { part = i }, modifier = Modifier.fillMaxWidth()) {
+                                        Text("${i + 1}. ${parts[i]}", Modifier.fillMaxWidth().padding(20.dp),
+                                            style = MaterialTheme.typography.titleMedium)
+                                    }
+                                }
+                                else items(shown) { x -> KnowledgeItem(x, quranFont, showHeader = !tajweed) }
                             }
                         }
                     }
@@ -69,10 +81,10 @@ fun KnowledgeScreen(id: String, onClose: () -> Unit) {
 }
 
 @Composable
-private fun KnowledgeItem(x: JSONObject, quranFont: FontFamily) {
+private fun KnowledgeItem(x: JSONObject, quranFont: FontFamily, showHeader: Boolean) {
     val gold = LocalYaqeenColors.current.gold
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (x.has("h")) Box(
+        if (showHeader && x.has("h")) Box(
             Modifier.fillMaxWidth().padding(top = 8.dp)
                 .background(Brush.horizontalGradient(listOf(gold.copy(alpha = 0.35f), gold.copy(alpha = 0.08f))), RoundedCornerShape(18.dp))
                 .padding(vertical = 14.dp),
