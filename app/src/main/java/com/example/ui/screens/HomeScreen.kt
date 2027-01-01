@@ -145,21 +145,41 @@ fun HomeScreen(
                 .navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            // رأس الصفحة: الاسم في الوسط، والأيقونتان على الطرفين
-            Box(Modifier.fillMaxWidth().padding(bottom = 2.dp)) {
-                IconButton(
-                    onClick = { onNavigateSection(AppSection.NOTIFICATIONS) },
-                    modifier = Modifier.align(Alignment.CenterStart)
-                ) {
-                    Icon(Icons.Rounded.Notifications, "الإشعارات", tint = MaterialTheme.colorScheme.primary)
+            // رأس الصفحة
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                        YaqeenManagedImage(
+                            imageRef = "asset://yaqeen_logo",
+                            fallbackDrawableRes = com.example.ui.components.yaqeenLogoRes(),
+                            contentDescription = "يقين",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                    Spacer(Modifier.width(11.dp))
+                    androidx.compose.foundation.Image(
+                        painter = androidx.compose.ui.res.painterResource(com.example.R.drawable.yaqeen_word),
+                        contentDescription = "يقين",
+                        colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(MaterialTheme.colorScheme.onBackground),
+                        modifier = Modifier.height(48.dp)
+                    )
                 }
-                androidx.compose.foundation.Image(
-                    painter = androidx.compose.ui.res.painterResource(com.example.R.drawable.yaqeen_word),
-                    contentDescription = "يقين",
-                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(MaterialTheme.colorScheme.onBackground),
-                    modifier = Modifier.align(Alignment.Center).height(58.dp)
-                )
-                Row(Modifier.align(Alignment.CenterEnd), verticalAlignment = Alignment.CenterVertically) {
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { onNavigateSection(AppSection.NOTIFICATIONS) }) {
+                        Icon(Icons.Rounded.Notifications, "الإشعارات", tint = MaterialTheme.colorScheme.primary)
+                    }
+                    IconButton(
+                        onClick = { onNavigateSection(AppSection.SETTINGS) },
+                        modifier = Modifier.testTag("home_settings")
+                    ) {
+                        Icon(Icons.Rounded.Settings, "الإعدادات", tint = MaterialTheme.colorScheme.primary)
+                    }
                     if (isOwner) {
                         IconButton(
                             onClick = { onNavigateSection(AppSection.OWNER_STUDIO) },
@@ -167,12 +187,6 @@ fun HomeScreen(
                         ) {
                             Icon(Icons.Rounded.AdminPanelSettings, "استوديو المالك", tint = yaqeenColors.gold)
                         }
-                    }
-                    IconButton(
-                        onClick = { onNavigateSection(AppSection.SETTINGS) },
-                        modifier = Modifier.testTag("home_settings")
-                    ) {
-                        Icon(Icons.Rounded.Settings, "الإعدادات", tint = MaterialTheme.colorScheme.primary)
                     }
                 }
             }
