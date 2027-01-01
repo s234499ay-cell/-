@@ -38,6 +38,7 @@ fun MoreScreen(title: String, onOpen: (AppSection) -> Unit) {
         Triple("معرفة رسول الله ﷺ", Icons.Rounded.Favorite) { section("nabi") },
         Triple("معاني الأسماء الحسنى", Icons.Rounded.MenuBook) { section("names") },
         Triple("الأربعون القدسية", Icons.Rounded.FormatQuote) { section("qudsi") },
+        Triple("الأذان والإقامة", Icons.Rounded.Campaign) { section("adhan") },
         Triple("أحكام التجويد", Icons.Rounded.RecordVoiceOver) { section("tajweed") }
     )
     val gold = LocalYaqeenColors.current.gold

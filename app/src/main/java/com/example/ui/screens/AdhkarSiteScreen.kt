@@ -49,20 +49,36 @@ fun AdhkarSiteScreen(onNavigateHome: () -> Unit) {
         node = children.firstOrNull { it.getString("id") == id }
         children = node?.optJSONArray("children").objects()
     }
-    val back = { if (path.isEmpty()) onNavigateHome() else path = path.substringBeforeLast('/', "") }
+    var category by rememberSaveable { mutableStateOf<String?>(null) }
+    val back = {
+        if (category != null) category = null
+        else if (path.isEmpty()) onNavigateHome()
+        else path = path.substringBeforeLast('/', "")
+    }
     BackHandler(onBack = back)
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
             TextButton(onClick = back) { Text("رجوع") }
             Text(
-                node?.getString("title") ?: "الأذكار",
+                if (path == "masbaha") "المسبحة" else node?.getString("title") ?: "الأذكار",
                 Modifier.fillMaxWidth().padding(bottom = 12.dp), textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground
             )
             val current = node
             when {
+                path == "masbaha" -> Masbaha()
+                current?.getString("title") == "فئات الأذكار" -> HisnCategories(category) { category = it }
                 current == null || current.has("children") -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (current == null) item {
+                        YaqeenSectionCard(onClick = { path = "masbaha" }, modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("📿", fontSize = 44.sp)
+                                Text("المسبحة", style = MaterialTheme.typography.headlineSmall, color = LocalYaqeenColors.current.gold)
+                                Text("سبّح واذكر ربك", color = LocalYaqeenColors.current.secondaryText)
+                            }
+                        }
+                    }
                     itemsIndexed(children) { _, child ->
                         val id = child.getString("id")
                         YaqeenSectionCard(
