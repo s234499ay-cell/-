@@ -60,11 +60,8 @@ fun AdhkarSiteScreen(onNavigateHome: () -> Unit) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
             TextButton(onClick = back) { Text("رجوع") }
-            Text(
-                if (path == "masbaha") "المسبحة" else node?.getString("title") ?: "الأذكار",
-                Modifier.fillMaxWidth().padding(bottom = 12.dp), textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground
-            )
+            YaqeenHeader(if (path == "masbaha") "المسبحة" else node?.getString("title") ?: "الأذكار")
+            Spacer(Modifier.height(12.dp))
             val current = node
             when {
                 path == "masbaha" -> Masbaha()

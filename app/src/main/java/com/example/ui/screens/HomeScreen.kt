@@ -534,155 +534,20 @@ fun HomeScreen(
                 }
             }
 
-            // المحتوى المميز
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                HomeSectionHeading(
-                    title = strings.featuredTitle,
-                    subtitle = "مساحات مختارة لك"
-                )
-                if (isOwner) {
-                    TextButton(
-                        onClick = { showCreateFeatured = true },
-                        modifier = Modifier.testTag("owner_add_featured")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Add,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(strings.addAction)
-                    }
-                }
-            }
-
-            val visibleFeatured = featuredItems.filter { it.visible || isOwner }
-            if (visibleFeatured.isEmpty()) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
-                    color = yaqeenColors.cardSurface,
-                    border = BorderStroke(1.dp, yaqeenColors.border)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(20.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Favorite,
-                            contentDescription = null,
-                            tint = yaqeenColors.gold,
-                            modifier = Modifier.size(28.dp)
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            text = "مساحات مميزة ستظهر هنا",
-                            color = yaqeenColors.secondaryText,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                }
-            }
-
-            visibleFeatured.forEach { item ->
+            // المتون
+            val matnContext = androidx.compose.ui.platform.LocalContext.current
+            HomeSectionHeading(title = "المتون", subtitle = "للحفظ والمراجعة")
+            listOf("tuhfa" to "تحفة الأطفال", "jazari" to "متن الجزرية").forEach { (id, label) ->
                 YaqeenSectionCard(
                     onClick = {
-                        val target = when (item.targetSection) {
-                            "quran" -> AppSection.QURAN
-                            "prayer_rulings" -> AppSection.PRAYER_RULINGS
-                            "qibla" -> AppSection.QIBLA
-                            else -> AppSection.ADHKAR
-                        }
-                        onNavigateSection(target)
+                        matnContext.startActivity(android.content.Intent(matnContext, com.example.KnowledgeActivity::class.java).putExtra("id", id))
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column {
-                        if (item.imageUrl.isNotBlank()) {
-                            YaqeenManagedImage(
-                                imageRef = item.imageUrl,
-                                contentDescription = item.localizedTitle(lang),
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(150.dp)
-                                    .clip(
-                                        RoundedCornerShape(
-                                            topStart = 17.dp,
-                                            topEnd = 17.dp
-                                        )
-                                    )
-                            )
-                        }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            if (item.imageUrl.isBlank()) {
-                                Surface(
-                                    shape = RoundedCornerShape(13.dp),
-                                    color = yaqeenColors.goldContainer,
-                                    modifier = Modifier.size(43.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Star,
-                                            contentDescription = null,
-                                            tint = yaqeenColors.gold
-                                        )
-                                    }
-                                }
-                                Spacer(Modifier.width(11.dp))
-                            }
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = item.localizedTitle(lang),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                val summary = item.localizedSummary(lang)
-                                if (summary.isNotBlank()) {
-                                    Spacer(Modifier.height(4.dp))
-                                    Text(
-                                        text = summary,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = yaqeenColors.secondaryText,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-                            if (isOwner) {
-                                IconButton(onClick = { editingFeatured = item }) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Star,
-                                        contentDescription = strings.editAction,
-                                        tint = yaqeenColors.gold
-                                    )
-                                }
-                                IconButton(onClick = { onDeleteFeaturedItem(item.id) }) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Add,
-                                        contentDescription = strings.deleteAction,
-                                        tint = MaterialTheme.colorScheme.error
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    Text("📜  $label", Modifier.fillMaxWidth().padding(22.dp), style = MaterialTheme.typography.titleMedium)
                 }
             }
 
-            // تذييل الصفحة
             Column(
                 modifier = Modifier
                     .fillMaxWidth()

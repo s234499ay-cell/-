@@ -714,26 +714,36 @@ fun YaqeenSectionCard(
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
-    val yaqeenColors = LocalYaqeenColors.current
+    val shape = RoundedCornerShape(18.dp)
+    val champagne = androidx.compose.ui.graphics.Color(0xFFB49A78)
+    val navy = androidx.compose.ui.graphics.Color(0xFF263044)
+    val white = androidx.compose.ui.graphics.Color.White
+    val inner: @Composable () -> Unit = {
+        androidx.compose.material3.MaterialTheme(
+            colorScheme = androidx.compose.material3.MaterialTheme.colorScheme.copy(
+                onSurface = white, onSurfaceVariant = white, onBackground = white,
+                primary = champagne, onPrimary = navy),
+            typography = androidx.compose.material3.MaterialTheme.typography
+        ) {
+            androidx.compose.runtime.CompositionLocalProvider(
+                LocalYaqeenColors provides LocalYaqeenColors.current.copy(
+                    gold = androidx.compose.ui.graphics.Color(0xFFDCCBA8),
+                    secondaryText = androidx.compose.ui.graphics.Color(0xFFDCE0EA)),
+                androidx.compose.material3.LocalContentColor provides white
+            ) {
+                androidx.compose.foundation.layout.Box(
+                    androidx.compose.ui.Modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(androidx.compose.ui.graphics.Color(0xFF46516B), navy))),
+                    propagateMinConstraints = true
+                ) { content() }
+            }
+        }
+    }
+    val border = BorderStroke(1.dp, champagne.copy(alpha = 0.6f))
     if (onClick != null) {
-        Surface(
-            onClick = onClick,
-            shape = RoundedCornerShape(16.dp),
-            color = yaqeenColors.cardSurface,
-            border = BorderStroke(1.dp, yaqeenColors.border),
-            modifier = modifier
-        ) {
-            content()
-        }
+        Surface(onClick = onClick, shape = shape, color = navy, border = border, modifier = modifier) { inner() }
     } else {
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = yaqeenColors.cardSurface,
-            border = BorderStroke(1.dp, yaqeenColors.border),
-            modifier = modifier
-        ) {
-            content()
-        }
+        Surface(shape = shape, color = navy, border = border, modifier = modifier) { inner() }
     }
 }
 

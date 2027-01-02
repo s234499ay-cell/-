@@ -100,7 +100,7 @@ fun PrayerSiteScreen(onNavigateHome: () -> Unit) {
                                         style = MaterialTheme.typography.titleMedium,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
-                                    Badge(child.count())
+                                    NumberBadge(child.count())
                                 }
                             }
                         }
@@ -157,7 +157,7 @@ fun PrayerSiteScreen(onNavigateHome: () -> Unit) {
 }
 
 @Composable
-private fun Badge(number: Int) {
+internal fun NumberBadge(number: Int) {
     Box(Modifier.size(34.dp).background(Champagne, CircleShape), Alignment.Center) {
         Text("$number", color = Navy, style = MaterialTheme.typography.labelLarge)
     }
@@ -233,7 +233,7 @@ private fun Credit(credit: String) {
 
 // عنوان المجموعة يتوسط خطين
 @Composable
-private fun Chip(word: String, accent: Color) {
+internal fun Chip(word: String, accent: Color) {
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         HorizontalDivider(Modifier.weight(1f), color = accent.copy(alpha = 0.5f))
         Text(
@@ -382,7 +382,7 @@ fun AdhanScreen(onClose: () -> Unit) {
                         if (node == null) itemsIndexed(tree) { i, child ->
                             YaqeenSectionCard(onClick = { open = i }, modifier = Modifier.fillMaxWidth()) {
                                 Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Badge(i + 1)
+                                    NumberBadge(i + 1)
                                     Text(child.getString("title"), Modifier.padding(start = 14.dp),
                                         style = MaterialTheme.typography.titleMedium)
                                 }
@@ -402,5 +402,17 @@ fun AdhanScreen(onClose: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+@Composable
+internal fun YaqeenHeader(title: String) {
+    Box(
+        Modifier.fillMaxWidth()
+            .background(Brush.horizontalGradient(listOf(Navy, Velvet)), RoundedCornerShape(20.dp))
+            .yaqeenOrnament(Champagne.copy(alpha = 0.18f)).padding(24.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(title, color = Color.White, textAlign = TextAlign.Center, style = MaterialTheme.typography.headlineSmall)
     }
 }

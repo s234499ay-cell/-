@@ -67,7 +67,7 @@ fun KnowledgeScreen(id: String, onClose: () -> Unit) {
                     if (data == null) Text("تعذر فتح المحتوى") else {
                         val all = data.second
                         val tajweed = id == "tajweed"
-                        Text(data.first, style = MaterialTheme.typography.headlineSmall)
+                        YaqeenHeader(data.first)
                         // كل قسم يبدأ بعنصر فيه "h"
                         val starts = all.indices.filter { all[it].has("h") }
                         val shown = if (part >= 0) all.subList(starts[part], starts.getOrElse(part + 1) { all.size }) else all
@@ -76,14 +76,6 @@ fun KnowledgeScreen(id: String, onClose: () -> Unit) {
                                 if (tajweed && part < 0) items(parts.indices.toList()) { i ->
                                     YaqeenSectionCard(onClick = { part = i }, modifier = Modifier.fillMaxWidth()) {
                                         Text("${i + 1}. ${parts[i]}", Modifier.fillMaxWidth().padding(20.dp),
-                                            style = MaterialTheme.typography.titleMedium)
-                                    }
-                                }
-                                if (tajweed && part < 0) items(listOf("tuhfa" to "متن تحفة الأطفال", "jazari" to "متن الجزرية")) { (matn, label) ->
-                                    YaqeenSectionCard(onClick = {
-                                        context.startActivity(android.content.Intent(context, com.example.KnowledgeActivity::class.java).putExtra("id", matn))
-                                    }, modifier = Modifier.fillMaxWidth()) {
-                                        Text("📜  $label", Modifier.fillMaxWidth().padding(20.dp), color = LocalYaqeenColors.current.gold,
                                             style = MaterialTheme.typography.titleMedium)
                                     }
                                 }

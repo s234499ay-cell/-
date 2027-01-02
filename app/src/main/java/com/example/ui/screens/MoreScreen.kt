@@ -39,6 +39,8 @@ fun MoreScreen(title: String, onOpen: (AppSection) -> Unit) {
         Triple("معاني الأسماء الحسنى", Icons.Rounded.MenuBook) { section("names") },
         Triple("الأربعون القدسية", Icons.Rounded.FormatQuote) { section("qudsi") },
         Triple("الأذان والإقامة", Icons.Rounded.Campaign) { section("adhan") },
+        Triple("تحفة الأطفال", Icons.Rounded.MenuBook) { section("tuhfa") },
+        Triple("متن الجزرية", Icons.Rounded.MenuBook) { section("jazari") },
         Triple("أحكام التجويد", Icons.Rounded.RecordVoiceOver) { section("tajweed") }
     )
     val gold = LocalYaqeenColors.current.gold
@@ -47,7 +49,7 @@ fun MoreScreen(title: String, onOpen: (AppSection) -> Unit) {
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(title, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground)
+        YaqeenHeader(title)
         tiles.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 row.forEach { (label, icon, open) ->
