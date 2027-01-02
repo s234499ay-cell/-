@@ -315,9 +315,9 @@ private fun TileRow(tiles: List<Tile>, columns: Int, accent: Color) {
 private fun Note(note: JSONObject) {
     YaqeenSectionCard(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
-            Text(note.optString("title"), color = LocalYaqeenColors.current.gold, textAlign = TextAlign.Start)
-            val lines = listOf(note.optString("text")) +
-                note.optJSONArray("items").all().map { "• $it" } + note.optString("after")
+            Text(com.example.localization.tr(note.optString("title")), color = LocalYaqeenColors.current.gold, textAlign = TextAlign.Start)
+            val lines = listOf(com.example.localization.tr(note.optString("text"))) +
+                note.optJSONArray("items").all().map { "• " + com.example.localization.tr(it.toString()) } + com.example.localization.tr(note.optString("after"))
             lines.filter { it.isNotEmpty() }.forEach {
                 Text(it, Modifier.padding(top = 6.dp), color = MaterialTheme.colorScheme.onSurface)
             }
