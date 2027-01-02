@@ -78,7 +78,7 @@ fun PrayerSiteScreen(onNavigateHome: () -> Unit) {
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    node?.getString("title") ?: "أحكام الصلاة",
+                    com.example.localization.tr(node?.getString("title") ?: "أحكام الصلاة"),
                     color = Color.White, style = MaterialTheme.typography.headlineSmall
                 )
             }
@@ -96,7 +96,7 @@ fun PrayerSiteScreen(onNavigateHome: () -> Unit) {
                             ) {
                                 Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Text(
-                                        child.getString("title"), Modifier.weight(1f),
+                                        com.example.localization.tr(child.getString("title")), Modifier.weight(1f),
                                         style = MaterialTheme.typography.titleMedium,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
@@ -142,7 +142,7 @@ fun PrayerSiteScreen(onNavigateHome: () -> Unit) {
                                 ?: listOf(node)
                             groups.forEachIndexed { g, group ->
                                 val accent = Accents[g % Accents.size]
-                                if (group !== node && group.has("title")) item { Chip(group.getString("title"), accent) }
+                                if (group !== node && group.has("title")) item { Chip(com.example.localization.tr(group.getString("title")), accent) }
                                 itemsIndexed(group.getJSONArray("items").all()) { index, entry ->
                                     TileRow(listOf(Tile("${index + 1}", entry.toString())), 1, accent)
                                 }
@@ -166,9 +166,12 @@ internal fun NumberBadge(number: Int) {
 private val Accents = listOf(Champagne, Color(0xFFA9B6D3), Color(0xFFDCCBA8))
 
 private class Tile(
-    val letter: String, val title: String, val hint: String = "",
+    val letter: String, private val rawTitle: String, private val rawHint: String = "",
     val detail: String? = null, val icon: ImageVector? = null
-)
+) {
+    val title get() = com.example.localization.tr(rawTitle)
+    val hint get() = com.example.localization.tr(rawHint)
+}
 
 // شرح مختصر وأيقونة لكل شرط
 private val Conditions = mapOf(
