@@ -105,7 +105,7 @@ private fun KnowledgeItem(x: JSONObject, quranFont: FontFamily) {
                     Spacer(Modifier.width(10.dp))
                     Text(com.example.localization.tr(x.getString("t")), style = MaterialTheme.typography.titleMedium, color = gold)
                 }
-                if (x.getString("b").isNotEmpty()) Text(x.getString("b"), fontSize = 18.sp, lineHeight = 32.sp)
+                if (x.getString("b").isNotEmpty()) Text(com.example.localization.tr(x.getString("b")), fontSize = 18.sp, lineHeight = 32.sp)
                 if (x.has("q")) Text(x.getString("q"), fontFamily = quranFont, fontSize = 21.sp, lineHeight = 44.sp)
                 x.optJSONArray("table")?.let { rows ->
                     Column(Modifier.clip(RoundedCornerShape(12.dp)).border(1.dp, gold.copy(alpha = 0.4f), RoundedCornerShape(12.dp))) {
