@@ -97,13 +97,13 @@ private fun KnowledgeItem(x: JSONObject, quranFont: FontFamily) {
                 .background(Brush.horizontalGradient(listOf(gold.copy(alpha = 0.35f), gold.copy(alpha = 0.08f))), RoundedCornerShape(18.dp))
                 .padding(vertical = 14.dp),
             contentAlignment = Alignment.Center
-        ) { Text("۞  " + x.getString("h") + "  ۞", style = MaterialTheme.typography.titleLarge, color = gold) }
+        ) { Text("۞  " + com.example.localization.tr(x.getString("h")) + "  ۞", style = MaterialTheme.typography.titleLarge, color = gold) }
         YaqeenSectionCard(modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(width = 4.dp, height = 22.dp).background(gold, RoundedCornerShape(2.dp)))
                     Spacer(Modifier.width(10.dp))
-                    Text(x.getString("t"), style = MaterialTheme.typography.titleMedium, color = gold)
+                    Text(com.example.localization.tr(x.getString("t")), style = MaterialTheme.typography.titleMedium, color = gold)
                 }
                 if (x.getString("b").isNotEmpty()) Text(x.getString("b"), fontSize = 18.sp, lineHeight = 32.sp)
                 if (x.has("q")) Text(x.getString("q"), fontFamily = quranFont, fontSize = 21.sp, lineHeight = 44.sp)
