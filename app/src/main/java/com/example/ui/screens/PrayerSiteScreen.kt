@@ -363,7 +363,7 @@ fun AdhanScreen(onClose: () -> Unit) {
     val back = { if (open < 0) onClose() else open = -1 }
     BackHandler(onBack = back)
 
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+    CompositionLocalProvider(LocalLayoutDirection provides (if (com.example.localization.UiLang.code in listOf("ar", "ur")) LayoutDirection.Rtl else LayoutDirection.Ltr)) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.systemBarsPadding().padding(horizontal = 16.dp)) {
                 TextButton(onClick = back) { Text(com.example.localization.tr("رجوع")) }
@@ -383,20 +383,20 @@ fun AdhanScreen(onClose: () -> Unit) {
                             YaqeenSectionCard(onClick = { open = i }, modifier = Modifier.fillMaxWidth()) {
                                 Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                                     NumberBadge(i + 1)
-                                    Text(child.getString("title"), Modifier.padding(start = 14.dp),
+                                    Text(com.example.localization.tr(child.getString("title")), Modifier.padding(start = 14.dp),
                                         style = MaterialTheme.typography.titleMedium)
                                 }
                             }
                         } else node.getJSONArray("blocks").all().map { it as JSONObject }.forEachIndexed { b, block ->
                             val accent = Accents[b % Accents.size]
-                            if (block.has("chip")) item { Chip(block.getString("chip"), accent) }
+                            if (block.has("chip")) item { Chip(com.example.localization.tr(block.getString("chip")), accent) }
                             val columns = block.optInt("columns", 1)
                             val tiles = block.optJSONArray("tiles").all().map {
                                 val t = it as JSONArray
-                                Tile(t.getString(0), t.getString(1), t.optString(2))
+                                Tile(t.getString(0), com.example.localization.tr(t.getString(1)), com.example.localization.tr(t.optString(2)))
                             }
                             items(tiles.chunked(columns)) { TileRow(it, columns, accent) }
-                            if (block.has("box")) item { WideBox(block.getString("box")) }
+                            if (block.has("box")) item { WideBox(com.example.localization.tr(block.getString("box"))) }
                         }
                     }
                 }
