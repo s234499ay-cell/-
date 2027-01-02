@@ -114,7 +114,7 @@ private fun KnowledgeItem(x: JSONObject, quranFont: FontFamily) {
                             val shade = if (r == 0) 0.28f else if (r % 2 == 0) 0.10f else 0f
                             Row(Modifier.fillMaxWidth().background(gold.copy(alpha = shade)).padding(vertical = 8.dp)) {
                                 for (c in 0 until cells.length()) Text(
-                                    cells.getString(c), Modifier.weight(1f).padding(horizontal = 4.dp),
+                                    com.example.localization.tr(cells.getString(c)), Modifier.weight(1f).padding(horizontal = 4.dp),
                                     textAlign = TextAlign.Center, fontSize = if (r == 0) 14.sp else 16.sp,
                                     color = if (r == 0) gold else MaterialTheme.colorScheme.onSurface
                                 )
