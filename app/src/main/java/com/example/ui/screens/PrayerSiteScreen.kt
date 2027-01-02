@@ -302,7 +302,7 @@ private fun TileRow(tiles: List<Tile>, columns: Int, accent: Color) {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
                     Text(open?.title.orEmpty(), color = LocalYaqeenColors.current.gold)
                     Text(
-                        open?.detail.orEmpty(), Modifier.padding(top = 8.dp),
+                        com.example.localization.tr(open?.detail.orEmpty()), Modifier.padding(top = 8.dp),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
