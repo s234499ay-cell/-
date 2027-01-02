@@ -189,7 +189,7 @@ fun QiblaScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("القبلة", style = MaterialTheme.typography.headlineMedium)
+        Text(com.example.localization.tr("القبلة"), style = MaterialTheme.typography.headlineMedium)
         // شريط الإرشاد
         Text(
             when {
@@ -317,13 +317,13 @@ fun QiblaScreen(
                 best = null
                 request++
             }
-        }, Modifier.fillMaxWidth()) { Text("حدّد موقعي الآن") }
-        OutlinedButton({ pickCity = true }, Modifier.fillMaxWidth()) { Text("أو اختر مدينة") }
+        }, Modifier.fillMaxWidth()) { Text(com.example.localization.tr("حدّد موقعي الآن")) }
+        OutlinedButton({ pickCity = true }, Modifier.fillMaxWidth()) { Text(com.example.localization.tr("أو اختر مدينة")) }
     }
 
     if (pickCity) AlertDialog(
         onDismissRequest = { pickCity = false },
-        confirmButton = { TextButton({ pickCity = false }) { Text("إغلاق") } },
+        confirmButton = { TextButton({ pickCity = false }) { Text(com.example.localization.tr("إغلاق")) } },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 DefaultIslamicContent.cities.forEach { city ->

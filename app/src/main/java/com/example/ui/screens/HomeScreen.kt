@@ -241,7 +241,7 @@ fun HomeScreen(
                         )
                         val seconds = (schedule.remainingMillis / 1000).coerceAtLeast(0)
                         Text(
-                            text = "متبقي " + String.format(
+                            text = com.example.localization.tr("متبقي ") + String.format(
                                 java.util.Locale.US, "%02d:%02d:%02d",
                                 seconds / 3600, seconds / 60 % 60, seconds % 60
                             ),
@@ -347,7 +347,7 @@ fun HomeScreen(
 
             // المتون
             val matnContext = androidx.compose.ui.platform.LocalContext.current
-            HomeSectionHeading(title = "المتون", subtitle = "للحفظ والمراجعة")
+            HomeSectionHeading(title = com.example.localization.tr("المتون"), subtitle = com.example.localization.tr("للحفظ والمراجعة"))
             listOf("tuhfa" to "تحفة الأطفال", "jazari" to "متن الجزرية").forEach { (id, label) ->
                 YaqeenSectionCard(
                     onClick = {
@@ -355,7 +355,7 @@ fun HomeScreen(
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("📜  $label", Modifier.fillMaxWidth().padding(22.dp), style = MaterialTheme.typography.titleMedium)
+                    Text("📜  " + com.example.localization.tr(label), Modifier.fillMaxWidth().padding(22.dp), style = MaterialTheme.typography.titleMedium)
                 }
             }
 
@@ -394,7 +394,7 @@ fun HomeScreen(
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = "اجعل لسانك رطبًا بذكر الله",
+                                    text = com.example.localization.tr("اجعل لسانك رطبًا بذكر الله"),
                                     color = yaqeenColors.secondaryText,
                                     style = MaterialTheme.typography.labelSmall
                                 )
@@ -440,7 +440,7 @@ fun HomeScreen(
                             containerColor = MaterialTheme.colorScheme.primary
                         )
                     ) {
-                        Text("انتقل إلى الأذكار")
+                        Text(com.example.localization.tr("انتقل إلى الأذكار"))
                     }
                 }
             }
@@ -506,7 +506,7 @@ fun HomeScreen(
                                 )
                                 Spacer(Modifier.height(5.dp))
                                 Text(
-                                    text = "التاريخ الهجري",
+                                    text = com.example.localization.tr("التاريخ الهجري"),
                                     color = MaterialTheme.colorScheme.onSurface,
                                     style = MaterialTheme.typography.labelSmall
                                 )
@@ -558,7 +558,7 @@ fun HomeScreen(
                     modifier = Modifier.height(44.dp)
                 )
                 Text(
-                    text = "ليطمئنَّ قلبك",
+                    text = com.example.localization.tr("ليطمئنَّ قلبك"),
                     color = yaqeenColors.secondaryText,
                     style = MaterialTheme.typography.labelSmall
                 )

@@ -63,8 +63,8 @@ fun KnowledgeScreen(id: String, onClose: () -> Unit) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             Surface(Modifier.fillMaxSize()) {
                 Column(Modifier.systemBarsPadding().padding(horizontal = 16.dp)) {
-                    TextButton({ if (part >= 0) part = -1 else onClose() }) { Text("رجوع") }
-                    if (data == null) Text("تعذر فتح المحتوى") else {
+                    TextButton({ if (part >= 0) part = -1 else onClose() }) { Text(com.example.localization.tr("رجوع")) }
+                    if (data == null) Text(com.example.localization.tr("تعذر فتح المحتوى")) else {
                         val all = data.second
                         val tajweed = id == "tajweed"
                         YaqeenHeader(data.first)
@@ -75,7 +75,7 @@ fun KnowledgeScreen(id: String, onClose: () -> Unit) {
                             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
                                 if (tajweed && part < 0) items(parts.indices.toList()) { i ->
                                     YaqeenSectionCard(onClick = { part = i }, modifier = Modifier.fillMaxWidth()) {
-                                        Text("${i + 1}. ${parts[i]}", Modifier.fillMaxWidth().padding(20.dp),
+                                        Text("${i + 1}. " + com.example.localization.tr(parts[i]), Modifier.fillMaxWidth().padding(20.dp),
                                             style = MaterialTheme.typography.titleMedium)
                                     }
                                 }

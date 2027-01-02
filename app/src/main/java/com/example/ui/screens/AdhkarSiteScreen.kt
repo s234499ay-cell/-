@@ -59,7 +59,7 @@ fun AdhkarSiteScreen(onNavigateHome: () -> Unit) {
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-            TextButton(onClick = back) { Text("رجوع") }
+            TextButton(onClick = back) { Text(com.example.localization.tr("رجوع")) }
             YaqeenHeader(if (path == "masbaha") "المسبحة" else node?.getString("title") ?: "الأذكار")
             Spacer(Modifier.height(12.dp))
             val current = node
@@ -71,8 +71,8 @@ fun AdhkarSiteScreen(onNavigateHome: () -> Unit) {
                         YaqeenSectionCard(onClick = { path = "masbaha" }, modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text("📿", fontSize = 44.sp)
-                                Text("المسبحة", style = MaterialTheme.typography.headlineSmall, color = LocalYaqeenColors.current.gold)
-                                Text("سبّح واذكر ربك", color = LocalYaqeenColors.current.secondaryText)
+                                Text(com.example.localization.tr("المسبحة"), style = MaterialTheme.typography.headlineSmall, color = LocalYaqeenColors.current.gold)
+                                Text(com.example.localization.tr("سبّح واذكر ربك"), color = LocalYaqeenColors.current.secondaryText)
                             }
                         }
                     }
@@ -87,7 +87,7 @@ fun AdhkarSiteScreen(onNavigateHome: () -> Unit) {
                     }
                 }
                 current.optJSONArray("items").objects().isEmpty() ->
-                    Text("سيتم إضافة المحتوى قريبًا.", Modifier.fillMaxWidth().padding(32.dp), textAlign = TextAlign.Center)
+                    Text(com.example.localization.tr("سيتم إضافة المحتوى قريبًا."), Modifier.fillMaxWidth().padding(32.dp), textAlign = TextAlign.Center)
                 else -> key(path) { DhikrList(current) }
             }
         }
@@ -127,7 +127,7 @@ private fun DhikrList(node: JSONObject) {
                         items.forEach { edit.remove(slot(it.index)) }
                         edit.apply()
                         version++
-                    }) { Text("إعادة العدّ") }
+                    }) { Text(com.example.localization.tr("إعادة العدّ")) }
                 }
                 LinearProgressIndicator(
                     progress = { completed.toFloat() / items.size.coerceAtLeast(1) },

@@ -178,7 +178,7 @@ fun TafsirPage(
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(close) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "رجوع للمصحف") }
-                Text("التفسير", style = MaterialTheme.typography.titleLarge)
+                Text(com.example.localization.tr("التفسير"), style = MaterialTheme.typography.titleLarge)
             }
             Row(
                 Modifier.horizontalScroll(rememberScrollState()),
@@ -192,12 +192,12 @@ fun TafsirPage(
                 }
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                TextButton({ page-- }, enabled = page > 1) { Text("السابقة") }
+                TextButton({ page-- }, enabled = page > 1) { Text(com.example.localization.tr("السابقة")) }
                 Text(
                     "صفحة $page", Modifier.weight(1f), textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.titleMedium
                 )
-                TextButton({ page++ }, enabled = page < 604) { Text("التالية") }
+                TextButton({ page++ }, enabled = page < 604) { Text(com.example.localization.tr("التالية")) }
             }
             if (ready) key(edition, page) {
                 val values = texts
@@ -222,7 +222,7 @@ fun TafsirPage(
                                         painterResource(R.drawable.mushaf_banner), null, Modifier.fillMaxSize(),
                                         contentScale = ContentScale.FillBounds
                                     )
-                                    Text("سورة " + names[surah - 1], color = ink, fontFamily = font, fontSize = 18.sp)
+                                    Text(com.example.localization.tr("سورة ") + names[surah - 1], color = ink, fontFamily = font, fontSize = 18.sp)
                                 }
                                 if (surah != 1 && surah != 9) Text(
                                     textOf(1001), Modifier.fillMaxWidth().padding(top = 8.dp), color = ink,
@@ -256,12 +256,12 @@ fun TafsirPage(
                         Text("جارٍ التنزيل: $running من 114 سورة", center)
                     } else {
                         if (TafsirDownloader.failed[edition] == true) {
-                            Text("توقف التنزيل. تأكد من الإنترنت ثم أكمل.", center)
+                            Text(com.example.localization.tr("توقف التنزيل. تأكد من الإنترنت ثم أكمل."), center)
                         } else {
-                            Text("حمّل هذا التفسير مرة واحدة، وبعدها يعمل بدون إنترنت.", center)
+                            Text(com.example.localization.tr("حمّل هذا التفسير مرة واحدة، وبعدها يعمل بدون إنترنت."), center)
                         }
                         Button({ TafsirDownloader.start(folder, edition) }, center) {
-                            Text("تنزيل تفسير " + editions.first { it.first == edition }.second + " كاملًا")
+                            Text(com.example.localization.tr("تنزيل تفسير ") + editions.first { it.first == edition }.second + " كاملًا")
                         }
                     }
             }

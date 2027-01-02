@@ -227,6 +227,7 @@ private fun YaqeenAppRoot() {
         )
 
         val language by vm.language.collectAsStateWithLifecycle()
+        com.example.localization.UiLang.use(androidx.compose.ui.platform.LocalContext.current, language.code)
         val themeMode by vm.themeMode.collectAsStateWithLifecycle()
         val translationOverrides by vm.translations.collectAsStateWithLifecycle()
 

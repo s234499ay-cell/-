@@ -96,7 +96,7 @@ fun QuranScreen(onExit: () -> Unit, qiyam: Boolean = false, startKey: Int = 0, t
         val data = result?.getOrNull()
         when {
             result?.isFailure == true ->
-                Box(Modifier.fillMaxSize(), Alignment.Center) { Text("تعذر تحميل المصحف") }
+                Box(Modifier.fillMaxSize(), Alignment.Center) { Text(com.example.localization.tr("تعذر تحميل المصحف")) }
             data == null ->
                 Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
             // فتح المصحف على آية مختارة
@@ -219,7 +219,7 @@ private fun Index(data: MushafData, current: Int, bookmarks: Set<Int>, open: (In
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("فهرس المصحف", color = PanelGold, style = MaterialTheme.typography.headlineSmall)
+            Text(com.example.localization.tr("فهرس المصحف"), color = PanelGold, style = MaterialTheme.typography.headlineSmall)
             Row(Modifier.padding(top = 14.dp).background(PanelNight, CircleShape).padding(4.dp)) {
                 listOf("السور", "الأرباع", "الفواصل", "ملاحظاتي").forEachIndexed { i, label ->
                     Text(
@@ -237,7 +237,7 @@ private fun Index(data: MushafData, current: Int, bookmarks: Set<Int>, open: (In
         val padding = PaddingValues(12.dp)
         when {
             tab == 2 && bookmarks.isEmpty() -> Text(
-                "اضغط مطولًا على آية ثم اختر «ضع فاصلًا»",
+                com.example.localization.tr("اضغط مطولًا على آية ثم اختر «ضع فاصلًا»"),
                 Modifier.fillMaxWidth().padding(32.dp), color = Color.White, textAlign = TextAlign.Center
             )
             tab == 2 -> LazyColumn(contentPadding = padding, verticalArrangement = spacing) {
@@ -252,7 +252,7 @@ private fun Index(data: MushafData, current: Int, bookmarks: Set<Int>, open: (In
                 }
             }
             tab == 3 && notes.isEmpty() -> Text(
-                "اضغط مطولًا على آية ثم اختر «الملاحظات»",
+                com.example.localization.tr("اضغط مطولًا على آية ثم اختر «الملاحظات»"),
                 Modifier.fillMaxWidth().padding(32.dp), color = Color.White, textAlign = TextAlign.Center
             )
             tab == 3 -> LazyColumn(contentPadding = padding, verticalArrangement = spacing) {

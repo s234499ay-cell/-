@@ -90,7 +90,7 @@ fun HadithDetail(bookId: String, bookName: String, chapter: String, number: Int,
                         result.getOrThrow().isEmpty() -> card("لم نجد حكمًا لهذا النص في الدرر السنية.")
                         else -> {
                             Text(
-                                "نتائج البحث في الدرر السنية، وقد تكون لرواية مشابهة: قارن النص والمصدر.",
+                                com.example.localization.tr("نتائج البحث في الدرر السنية، وقد تكون لرواية مشابهة: قارن النص والمصدر."),
                                 Modifier.padding(bottom = 8.dp), color = gold, style = MaterialTheme.typography.bodySmall
                             )
                             result.getOrThrow().forEach { card(it) }
@@ -100,7 +100,7 @@ fun HadithDetail(bookId: String, bookName: String, chapter: String, number: Int,
                 1 -> card("لم يُضف شرح لهذا الحديث بعد.")
                 else -> OutlinedTextField(
                     note, { note = it; prefs.edit().putString("note_$key", it).apply() },
-                    Modifier.fillMaxWidth(), label = { Text("ملاحظتك على الحديث") }, minLines = 4
+                    Modifier.fillMaxWidth(), label = { Text(com.example.localization.tr("ملاحظتك على الحديث")) }, minLines = 4
                 )
             }
         }

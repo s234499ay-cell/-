@@ -62,8 +62,8 @@ fun RamadanCountdown() {
                 drawCircle(gold, 2.dp.toPx(), Offset(size.width * x, size.height * y))
             }
         }
-        Text("باقي على رمضان", color = Color.White, style = MaterialTheme.typography.titleLarge)
-        Text("بلغنا الله وإياكم", color = gold, style = MaterialTheme.typography.bodyMedium)
+        Text(com.example.localization.tr("باقي على رمضان"), color = Color.White, style = MaterialTheme.typography.titleLarge)
+        Text(com.example.localization.tr("بلغنا الله وإياكم"), color = gold, style = MaterialTheme.typography.bodyMedium)
         Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             parts.forEach { (value, label) ->
                 Column(

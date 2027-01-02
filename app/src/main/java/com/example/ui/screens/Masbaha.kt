@@ -75,7 +75,7 @@ fun Masbaha() {
                 contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("$inRound", fontSize = 72.sp, color = MaterialTheme.colorScheme.onBackground)
-                    Text("اضغط للتسبيح", color = gold)
+                    Text(com.example.localization.tr("اضغط للتسبيح"), color = gold)
                 }
             }
         }
@@ -83,7 +83,7 @@ fun Masbaha() {
             listOf(33, 100, 1000).forEach { FilterChip(it == target, { target = it; count = 0 }, { Text("$it") }) }
         }
         Text("الدورات: ${count / target}  •  مجموع تسبيحك: $total")
-        TextButton({ count = 0 }) { Text("تصفير العدّاد") }
+        TextButton({ count = 0 }) { Text(com.example.localization.tr("تصفير العدّاد")) }
     }
 }
 
@@ -98,12 +98,12 @@ fun HisnCategories(selected: String?, onSelect: (String) -> Unit) {
     var query by remember { mutableStateOf("") }
     val gold = LocalYaqeenColors.current.gold
     if (root == null) {
-        Text("تعذر فتح الأذكار.")
+        Text(com.example.localization.tr("تعذر فتح الأذكار."))
     } else if (selected == null) {
         val names = root.keys().asSequence().filter { query.isBlank() || it.contains(query.trim()) }.toList()
         Column {
             OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                label = { Text("ابحث عن ذكر") }, singleLine = true)
+                label = { Text(com.example.localization.tr("ابحث عن ذكر")) }, singleLine = true)
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(names) { name ->
                     YaqeenSectionCard(onClick = { onSelect(name) }, modifier = Modifier.fillMaxWidth()) {

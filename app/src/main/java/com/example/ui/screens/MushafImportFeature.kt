@@ -70,13 +70,13 @@ fun MushafImportFeature() {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            text = "مصحف المدينة المنورة",
+            text = com.example.localization.tr("مصحف المدينة المنورة"),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface
         )
 
         Text(
-            text = "رواية حفص عن عاصم بالصفحات الأصلية.",
+            text = com.example.localization.tr("رواية حفص عن عاصم بالصفحات الأصلية."),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -96,7 +96,7 @@ fun MushafImportFeature() {
 
             pages.size == 604 -> {
                 Text(
-                    text = "المصحف جاهز — 604 صفحات",
+                    text = com.example.localization.tr("المصحف جاهز — 604 صفحات"),
                     style = MaterialTheme.typography.bodyMedium
                 )
 
@@ -107,13 +107,13 @@ fun MushafImportFeature() {
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("فتح المصحف")
+                    Text(com.example.localization.tr("فتح المصحف"))
                 }
             }
 
             else -> {
                 Text(
-                    text = "حمّل المصحف مرة واحدة لتصفحه دون إنترنت.",
+                    text = com.example.localization.tr("حمّل المصحف مرة واحدة لتصفحه دون إنترنت."),
                     style = MaterialTheme.typography.bodySmall
                 )
 
@@ -150,7 +150,7 @@ fun MushafImportFeature() {
                     enabled = !downloading,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("تنزيل المصحف (445 MB)")
+                    Text(com.example.localization.tr("تنزيل المصحف (445 MB)"))
                 }
             }
         }
@@ -203,21 +203,21 @@ fun MushafImportFeature() {
                             enabled = selectedIndex > 0,
                             onClick = { selectedIndex-- }
                         ) {
-                            Text("السابقة")
+                            Text(com.example.localization.tr("السابقة"))
                         }
 
                         TextButton(
                             enabled = selectedIndex < pages.lastIndex,
                             onClick = { selectedIndex++ }
                         ) {
-                            Text("التالية")
+                            Text(com.example.localization.tr("التالية"))
                         }
                     }
 
                     TextButton(
                         onClick = { showReader = false }
                     ) {
-                        Text("إغلاق المصحف")
+                        Text(com.example.localization.tr("إغلاق المصحف"))
                     }
                 }
             }

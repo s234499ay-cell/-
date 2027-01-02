@@ -428,7 +428,7 @@ fun PrayerRulingsScreen(
                     OutlinedTextField(
                         value = evidence,
                         onValueChange = { evidence = it },
-                        label = { Text("الدليل / Evidence") },
+                        label = { Text(com.example.localization.tr("الدليل / Evidence")) },
                         modifier = Modifier.fillMaxWidth()
                     )
                 }

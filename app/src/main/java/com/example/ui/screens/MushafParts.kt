@@ -123,7 +123,7 @@ fun SearchSheet(
         Column(Modifier.fillMaxWidth().fillMaxHeight(0.8f).padding(16.dp)) {
             OutlinedTextField(
                 query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
-                label = { Text("رقم صفحة أو كلمات من آية") }
+                label = { Text(com.example.localization.tr("رقم صفحة أو كلمات من آية")) }
             )
             if (page != null && page in 1..604) {
                 TextButton({ openPage(page) }) { Text("الذهاب إلى الصفحة $page") }
@@ -205,7 +205,7 @@ fun AyahSheet(
             if (writing) {
                 OutlinedTextField(
                     note, { note = it; prefs.edit().putString("note_$key", it).putLong("notetime_$key", System.currentTimeMillis()).apply() },
-                    Modifier.fillMaxWidth(), label = { Text("ملاحظتك على الآية") }
+                    Modifier.fillMaxWidth(), label = { Text(com.example.localization.tr("ملاحظتك على الآية")) }
                 )
             }
         }

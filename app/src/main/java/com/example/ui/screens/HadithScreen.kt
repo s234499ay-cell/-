@@ -166,7 +166,7 @@ fun HadithScreen(onExit: () -> Unit) {
         }
         if (busy) {
             LinearProgressIndicator(Modifier.fillMaxWidth())
-            Text("جارٍ التحميل… أول مرة تحتاج إنترنت", Modifier.padding(8.dp))
+            Text(com.example.localization.tr("جارٍ التحميل… أول مرة تحتاج إنترنت"), Modifier.padding(8.dp))
         }
         val current = book
         if (current == null) LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -175,14 +175,14 @@ fun HadithScreen(onExit: () -> Unit) {
                     Row(Modifier.padding(18.dp)) {
                         Text("${books.indexOf(item) + 1}", color = gold, modifier = Modifier.width(32.dp))
                         Text(item.second, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                        if (bookFile(context, item.first).exists()) Text("محمّل", color = gold)
+                        if (bookFile(context, item.first).exists()) Text(com.example.localization.tr("محمّل"), color = gold)
                     }
                 }
             }
         } else {
             OutlinedTextField(
                 query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
-                label = { Text("ابحث في الكتاب بكلمة أو برقم الحديث") }
+                label = { Text(com.example.localization.tr("ابحث في الكتاب بكلمة أو برقم الحديث")) }
             )
             val index = remember(current) { current.hadiths.map { plain(it.text) } }
             val q = plain(query.trim())
@@ -203,9 +203,9 @@ fun HadithScreen(onExit: () -> Unit) {
                 }
             } else LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item {
-                    if (shown.isEmpty()) Text("لا توجد نتائج")
+                    if (shown.isEmpty()) Text(com.example.localization.tr("لا توجد نتائج"))
                     else if (selected?.first !in listOf("bukhari", "muslim")) Text(
-                        "هذا الكتاب فيه الصحيح وغيره، فتحقق من درجة الحديث قبل نشره.",
+                        com.example.localization.tr("هذا الكتاب فيه الصحيح وغيره، فتحقق من درجة الحديث قبل نشره."),
                         color = gold, style = MaterialTheme.typography.bodySmall
                     )
                 }

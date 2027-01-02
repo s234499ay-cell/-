@@ -49,7 +49,7 @@ fun MoreScreen(title: String, onOpen: (AppSection) -> Unit) {
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        YaqeenHeader(title)
+        YaqeenHeader(com.example.localization.tr(title))
         tiles.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 row.forEach { (label, icon, open) ->
@@ -64,7 +64,7 @@ fun MoreScreen(title: String, onOpen: (AppSection) -> Unit) {
                                 contentAlignment = Alignment.Center
                             ) { Icon(icon, null, Modifier.size(34.dp), tint = gold) }
                             Spacer(Modifier.height(12.dp))
-                            Text(label, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium,
+                            Text(com.example.localization.tr(label), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurface)
                         }
                     }

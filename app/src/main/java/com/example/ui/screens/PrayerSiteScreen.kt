@@ -69,7 +69,7 @@ fun PrayerSiteScreen(onNavigateHome: () -> Unit) {
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-            TextButton(onClick = back) { Text("رجوع") }
+            TextButton(onClick = back) { Text(com.example.localization.tr("رجوع")) }
             Box(
                 Modifier.fillMaxWidth()
                     .background(Brush.horizontalGradient(listOf(Navy, Velvet)), RoundedCornerShape(20.dp))
@@ -222,7 +222,7 @@ private fun Credit(credit: String) {
             Icon(Icons.Outlined.Edit, null, tint = Navy)
         }
         Column(Modifier.padding(start = 14.dp)) {
-            Text("ترميز", color = Champagne, style = MaterialTheme.typography.bodyMedium)
+            Text(com.example.localization.tr("ترميز"), color = Champagne, style = MaterialTheme.typography.bodyMedium)
             Text(
                 credit.substringAfter(": "), color = Color.White,
                 style = MaterialTheme.typography.titleLarge
@@ -366,7 +366,7 @@ fun AdhanScreen(onClose: () -> Unit) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.systemBarsPadding().padding(horizontal = 16.dp)) {
-                TextButton(onClick = back) { Text("رجوع") }
+                TextButton(onClick = back) { Text(com.example.localization.tr("رجوع")) }
                 Box(
                     Modifier.fillMaxWidth()
                         .background(Brush.horizontalGradient(listOf(Navy, Velvet)), RoundedCornerShape(20.dp))
@@ -413,6 +413,6 @@ internal fun YaqeenHeader(title: String) {
             .yaqeenOrnament(Champagne.copy(alpha = 0.18f)).padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(title, color = Color.White, textAlign = TextAlign.Center, style = MaterialTheme.typography.headlineSmall)
+        Text(com.example.localization.tr(title), color = Color.White, textAlign = TextAlign.Center, style = MaterialTheme.typography.headlineSmall)
     }
 }

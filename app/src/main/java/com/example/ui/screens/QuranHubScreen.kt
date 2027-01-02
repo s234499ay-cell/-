@@ -57,7 +57,7 @@ fun QuranHubScreen() {
     ) {
         item {
             Text(
-                "القرآن الكريم", style = MaterialTheme.typography.headlineMedium,
+                com.example.localization.tr("القرآن الكريم"), style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onBackground
             )
         }
@@ -67,7 +67,7 @@ fun QuranHubScreen() {
                     .background(Color(0xFF46516B))
                     .clickable { open(false) }.padding(24.dp)
             ) {
-                Text("متابعة القراءة", color = Color.White.copy(alpha = 0.75f))
+                Text(com.example.localization.tr("متابعة القراءة"), color = Color.White.copy(alpha = 0.75f))
                 Text(
                     "صفحة $last", Modifier.padding(top = 4.dp), color = Color.White,
                     style = MaterialTheme.typography.headlineLarge
@@ -83,7 +83,7 @@ fun QuranHubScreen() {
         }
         item { Line(Icons.Rounded.EditNote, "ملاحظاتي", "${notes.size}", gold) { showNotes = !showNotes } }
         if (showNotes) {
-            if (notes.isEmpty()) item { Text("اضغط مطولًا على آية ثم اختر «الملاحظات»") }
+            if (notes.isEmpty()) item { Text(com.example.localization.tr("اضغط مطولًا على آية ثم اختر «الملاحظات»")) }
             quran?.let { (surahs, meta) ->
                 items(notes, key = { it.first }) { (key, note) ->
                     val s = key / 1000

@@ -37,14 +37,14 @@ fun MutunScreen(id: String, onClose: () -> Unit) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.systemBarsPadding().padding(horizontal = 16.dp)) {
-                TextButton(onClick = back) { Text("رجوع") }
-                if (matn == null) Text("تعذر فتح المتن.")
+                TextButton(onClick = back) { Text(com.example.localization.tr("رجوع")) }
+                if (matn == null) Text(com.example.localization.tr("تعذر فتح المتن."))
                 else {
                     val chapters = matn.getJSONArray("chapters")
                     val verses = matn.getJSONArray("verses")
                     fun start(i: Int) = if (i < chapters.length()) chapters.getJSONArray(i).getInt(0) else verses.length() + 1
                     YaqeenHeader(if (chapter < 0) matn.getString("title") else chapters.getJSONArray(chapter).getString(1))
-                    if (chapter >= 0) FilterChip(memorize, { memorize = !memorize }, { Text("وضع الحفظ") })
+                    if (chapter >= 0) FilterChip(memorize, { memorize = !memorize }, { Text(com.example.localization.tr("وضع الحفظ")) })
                     key(chapter) {
                         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
                             if (chapter < 0) {

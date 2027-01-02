@@ -35,7 +35,7 @@ fun SettingsScreen(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onNavigateHome) { Icon(Icons.Rounded.Home, "الرئيسية") }
-            Text("الإعدادات", style = MaterialTheme.typography.headlineSmall)
+            Text(com.example.localization.tr("الإعدادات"), style = MaterialTheme.typography.headlineSmall)
         }
 
         Group("المظهر") {
@@ -76,7 +76,7 @@ fun SettingsScreen(
 
         Group("أوقات الصلاة") {
             Text("الموقع الحالي: ${selectedCity.latitude.toString().take(7)}, ${selectedCity.longitude.toString().take(7)}")
-            Text("لتغيير الموقع افتح تبويب القبلة واضغط «موقعي»", style = MaterialTheme.typography.bodySmall)
+            Text(com.example.localization.tr("لتغيير الموقع افتح تبويب القبلة واضغط «موقعي»"), style = MaterialTheme.typography.bodySmall)
         }
 
         Link(Icons.Rounded.Person, "الحساب الشخصي") { onOpen(AppSection.PROFILE) }
@@ -98,7 +98,7 @@ fun NotificationsScreen(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "رجوع") }
-            Text("الإشعارات", style = MaterialTheme.typography.headlineSmall)
+            Text(com.example.localization.tr("الإشعارات"), style = MaterialTheme.typography.headlineSmall)
         }
 
         Group("التنبيهات") {
